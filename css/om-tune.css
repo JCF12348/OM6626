@@ -1,8 +1,0 @@
-#inkTune{margin:.65rem 0;padding:.7rem;border:1px solid #8494a6;border-radius:.55rem}
-#inkTune [hidden],#inkTune[hidden]{display:none!important}#inkTune summary{cursor:pointer;font-weight:600}
-#tuneSliders,.tuneCompare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.6rem}
-#tuneSliders fieldset{min-width:0;margin:0;padding:.6rem}.tuneRow{display:grid;grid-template-columns:minmax(6rem,1fr) minmax(5rem,1fr) 3.2em;align-items:center;gap:.4rem;margin:.35rem 0}
-.tuneRow input[type=range]{width:100%;min-width:0}.tuneRow small{grid-column:1/-1;font-size:.78em}.tuneRow output{text-align:right;font-variant-numeric:tabular-nums}
-.tuneActions,#tuneRefs .chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}#inkTune button{width:auto}
-.tuneCompare figure{margin:0;min-width:0}.tuneCompare canvas{max-width:100%;height:auto;background:white;border:1px solid #aaa}
-#tuneJSON{width:100%;box-sizing:border-box}.chips span{display:inline-flex;align-items:center;gap:.25rem;font-size:.8rem}.chips i{width:1.2em;height:1.2em;border:1px solid #999}
