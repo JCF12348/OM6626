@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>OM Ink · OM6626 墨水屏控制台</title>
+	<link rel="shortcut icon" type="image/png" href="favicon.png">
+	<link rel="stylesheet" href="css/main.css?v=20261202-clock-minute-menu">
+<link rel="stylesheet" href="css/om-controls.css?v=21"><style> #imageSlotsPanel .slot-preview{display:grid;place-items:center} .om-choice[aria-pressed="true"]{outline:2px solid currentColor} #image-panel #todo-mode{display:inline-flex!important}</style><style>#driverControl{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}#driverControl select{max-width:100%}.xl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}.xl-grid article{min-width:0}.xl-grid canvas{display:block;width:100%;max-width:384px;height:auto;touch-action:none;border:1px solid #aeb7c0;background:white;margin:.5rem 0}.xl-grid canvas{cursor:grab}</style><link rel="stylesheet" href="css/workspace.css?v=218.1"><link rel="stylesheet" href="css/om-tune.css?v=1"><link rel="stylesheet" href="css/console-template.css?v=2"><link rel="stylesheet" href="css/console-live.css?v=15"><link rel="stylesheet" href="css/calendar-preview.css"></head>
+
+	<body class="editor-mode console-template"><div class="app"><nav class="side app-top-nav" aria-label="工作台导航">
+    <div class="brand app-brand">
+      <span class="mark">
+        <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM48,48H208v77.38l-24.69-24.7a16,16,0,0,0-22.62,0L53.37,208H48ZM208,208H76l96-96,36,36v60ZM96,120A24,24,0,1,0,72,96,24,24,0,0,0,96,120Zm0-32a8,8,0,1,1-8,8A8,8,0,0,1,96,88Z"/></svg>
+      </span>
+      <span>
+        <div class="name">OM Ink 上位机</div>
+        <div class="sub">OM6626 墨水屏控制台</div>
+      </span>
+    </div>
+
+    <div class="nav-scroll workspace-links">
+    <div class="grp" data-group="设备">
+      <div class="grp-title">设备</div>
+      <a class="nav-item on" href="#bluetooth-panel" aria-label="连接与状态">
+        <svg viewBox="0 0 256 256" fill="currentColor"><path d="M196.8,169.6,141.33,128,196.8,86.4a8,8,0,0,0,0-12.8l-64-48A8,8,0,0,0,120,32v80L68.8,73.6a8,8,0,0,0-9.6,12.8L114.67,128,59.2,169.6a8,8,0,1,0,9.6,12.8L120,144v80a8,8,0,0,0,12.8,6.4l64-48a8,8,0,0,0,0-12.8ZM136,48l42.67,32L136,112Zm0,160V144l42.67,32Z"/></svg>
+        <span class="label">连接与状态</span><span class="nav-short" aria-hidden="true">连接</span>
+      </a>
+      <a class="nav-item" href="#drivers-panel" aria-label="屏幕驱动">
+        
+        <span class="label">屏幕驱动</span><span class="nav-short" aria-hidden="true">驱动</span>
+      </a>
+    </div>
+
+    <div class="grp" data-group="显示">
+      <div class="grp-title">显示</div>
+      <a class="nav-item" href="#display-panel" aria-label="日历与时钟">
+        
+        <span class="label">日历与时钟</span><span class="nav-short" aria-hidden="true">显示</span>
+      </a>
+      <a class="nav-item" href="#image-panel" aria-label="图像创作">
+        
+        <span class="label">图像创作</span><span class="nav-short" aria-hidden="true">创作</span>
+      </a>
+      <a class="nav-item" href="#imageSlotsPanel" aria-label="图库与轮播">
+        
+        <span class="label">图库与轮播</span><span class="nav-short" aria-hidden="true">图库</span>
+        
+      </a>
+    </div>
+
+    <div class="grp" data-group="系统">
+      <div class="grp-title">系统</div>
+      <a class="nav-item" href="#settings-panel" aria-label="维护与设置">
+        
+        <span class="label">维护与设置</span><span class="nav-short" aria-hidden="true">维护</span>
+      </a>
+    </div>
+    </div>
+  <div class="console-nav-actions"><button id="batteryStatus" class="battery-status" type="button" title="连接设备后点击刷新电量" aria-label="刷新电池电量">电量 --</button></div></nav><div id="layoutEditorPanel" class="layout-editor-panel" hidden>
+			<strong>布局编辑</strong><label>网格 <select id="omGridStep"><option>4</option><option selected>8</option><option>16</option></select> px</label><label><input type="checkbox" id="omAlign" checked>吸附对齐</label>
+			<span class="layout-editor-hint">拖动带边框的控件调整位置</span>
+			<input id="layoutTemplateName" type="text" placeholder="模板名称" maxlength="32">
+			<button id="saveLayoutTemplate" type="button" class="primary" data-tone="green">保存模板</button>
+			<select id="layoutTemplateSelect" aria-label="已保存模板"><option value="">选择模板</option></select>
+			<button id="loadLayoutTemplate" type="button" class="secondary" data-tone="blue">加载</button>
+			<button id="deleteLayoutTemplate" type="button" class="secondary danger" data-tone="red">删除</button>
+			<button id="resetLayoutTemplate" type="button" class="secondary" data-tone="amber">恢复默认</button>
+			<button id="exportLayout" type="button" class="secondary" data-tone="blue">导出布局文件</button>
+            <button id="importLayout" type="button" class="secondary" data-tone="blue">加载本地布局</button>
+            <input hidden type="file" id="layoutFile" accept=".json,application/json">
+            <button id="closeLayoutEditor" type="button" class="secondary" data-tone="green">完成</button>
+		</div><div class="main"><div class="body" id="scroll-body"><div class="body-inner"><section id="bluetooth-panel" class="panel panel-main" data-layout-frame><header>
+          <span class="h-ic"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M196.8,169.6,141.33,128,196.8,86.4a8,8,0,0,0,0-12.8l-64-48A8,8,0,0,0,120,32v80L68.8,73.6a8,8,0,0,0-9.6,12.8L114.67,128,59.2,169.6a8,8,0,1,0,9.6,12.8L120,144v80a8,8,0,0,0,12.8,6.4l64-48a8,8,0,0,0,0-12.8ZM136,48l42.67,32L136,112Zm0,160V144l42.67,32Z"/></svg></span>
+          <div><h2>连接与状态</h2></div>
+          <span class="sp"></span>
+          
+        </header><div class="pad">
+<div class="row gap-lg" id="connectionToolbar"><button id="connectInk" type="button" class="primary" onclick="connectInk()" data-tone="blue">连接设备</button><button id="reconnectInk" type="button" class="secondary" onclick="connectInk(true)" disabled data-tone="blue">重连</button><button id="readInk" onclick="observeInk(statusInk)" data-tone="blue">读取状态</button><button type="button" class="secondary" onclick="clearLog()" data-tone="amber">清空日志</button><button type="button" onclick="copyInkLog()" data-tone="blue">复制全部日志</button><output id="inkStatus" aria-live="polite">未连接 · 400 × 300 四色</output><span hidden id="idInk">—</span><span hidden id="vbatInk">未连接</span></div><div class="log-box"><div class="log-head"><span class="t">操作日志</span><span class="sp"></span><button type="button" class="btn sm" onclick="interruptInk()" data-tone="amber">停止当前操作</button></div><div class="log-container" id="log"></div><div id="logGrip" role="separator" tabindex="0" aria-controls="log" aria-label="调整日志高度" aria-orientation="horizontal" title="上下拖动调整日志高度，也可用方向键"></div></div></div></section><section id="drivers-panel" class="panel panel-main" data-layout-frame><header>
+            <span class="h-ic"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></svg></span>
+            <div><h2>屏幕驱动</h2></div>
+          </header><div class="pad"><div id="driverControl"><div class="row console-driver-filters"><div class="field-group"><label class="f-label" for="panelColor">颜色</label><select id="panelColor" onchange="panelFilters();panelUI()" class="field"></select></div><div class="field-group"><label class="f-label" for="panelSize">尺寸</label><select id="panelSize" onchange="panelFilters();panelUI()" class="field"></select></div><div class="field-group"><label class="f-label" for="panelIC">IC</label><select id="panelIC" onchange="panelFilters();panelUI()" class="field"></select></div><button id="panelClearFilter" type="button" onclick="panelFilters(true);panelUI()" class="btn sm">清除筛选</button><output id="panelTemperature" class="tag"></output></div><div class="console-driver-options"><div class="console-driver-row"><div class="field-group"><label class="f-label" for="panelSelect">正式驱动</label><select id="panelSelect" onchange="panelUI()" disabled class="field"></select><button type="button" id="panelApply" class="btn primary" onclick="selectPanel(el('panelSelect').value)" disabled data-tone="green">确定</button></div><div class="field-group"><label class="f-label" for="trialSelect">多色测试</label><select id="trialSelect" onchange="panelUI()" class="field"></select><button type="button" id="trialApply" onclick="selectPanel(el('trialSelect').value)" class="btn" data-tone="purple">应用测试驱动</button></div></div><div class="console-driver-row console-driver-mode"><div class="field-group"><label class="f-label" for="nativeMode">图像模式</label><select id="nativeMode" onchange="panelUI()" class="field"></select></div><div id="led-panel" class="console-led-inline">
+              
+              <div class="row led-controls">
+                <label class="toggle">
+                  <input type="checkbox" id="ledOn" onchange="liveLed()">
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span class="f-label">LED 开关</span>
+                </label>
+                <label class="f-label">颜色</label>
+                <div class="color-field" id="ledColorField">
+                  <button type="button" class="color-trigger" id="ledColorTrigger" aria-expanded="false" aria-controls="ledColorPop">
+                    <span class="ct-sw" id="ledCtSw" style="background:#0000ff"></span>
+                    <span class="ct-hex" id="ledCtHex">#0000ff</span>
+                    <svg class="ct-chev" viewBox="0 0 256 256" fill="currentColor"><path d="M128,160a8,8,0,0,1-5.66-2.34l-56-56a8,8,0,0,1,11.32-11.32L128,140.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56A8,8,0,0,1,128,160Z"/></svg>
+                  </button>
+                  <div class="color-pop" id="ledColorPop" role="dialog" aria-label="LED 颜色选择">
+                    <div class="cp-sv" id="ledSv" aria-label="调整饱和度和明度"><span class="cp-handle"></span></div>
+                    <div class="cp-hue-row">
+                      <span class="cp-pip" id="ledPip" style="background:#0000ff"></span>
+                      <div class="cp-hue" id="ledHue" aria-label="调整色相"></div>
+                    </div>
+                    <div class="cp-rgb">
+                      <label>R<input type="number" id="ledR" min="0" max="255" value="0"></label>
+                      <label>G<input type="number" id="ledG" min="0" max="255" value="0"></label>
+                      <label>B<input type="number" id="ledB" min="0" max="255" value="255"></label>
+                    </div>
+                    <div class="cp-preset-title">预制颜色</div>
+                    <div class="swatches" aria-label="LED 预制颜色">
+                      <button type="button" class="swatch" data-rgb="#ff0000" title="红"><i style="background:#ff0000"></i></button>
+                      <button type="button" class="swatch" data-rgb="#ff4d00" title="橙红"><i style="background:#ff4d00"></i></button>
+                      <button type="button" class="swatch" data-rgb="#ff8000" title="橙"><i style="background:#ff8000"></i></button>
+                      <button type="button" class="swatch" data-rgb="#ffc000" title="金黄"><i style="background:#ffc000"></i></button>
+                      <button type="button" class="swatch" data-rgb="#ffff00" title="黄"><i style="background:#ffff00"></i></button>
+                      <button type="button" class="swatch" data-rgb="#8ee600" title="黄绿"><i style="background:#8ee600"></i></button>
+                      <button type="button" class="swatch" data-rgb="#00c853" title="绿"><i style="background:#00c853"></i></button>
+                      <button type="button" class="swatch" data-rgb="#00e5a0" title="青绿"><i style="background:#00e5a0"></i></button>
+                      <button type="button" class="swatch" data-rgb="#00ffff" title="青"><i style="background:#00ffff"></i></button>
+                      <button type="button" class="swatch" data-rgb="#00b8ff" title="天蓝"><i style="background:#00b8ff"></i></button>
+                      <button type="button" class="swatch" data-rgb="#0000ff" title="蓝"><i style="background:#0000ff"></i></button>
+                      <button type="button" class="swatch" data-rgb="#7a2bff" title="紫蓝"><i style="background:#7a2bff"></i></button>
+                      <button type="button" class="swatch" data-rgb="#c026ff" title="紫"><i style="background:#c026ff"></i></button>
+                      <button type="button" class="swatch" data-rgb="#ff2d78" title="品红"><i style="background:#ff2d78"></i></button>
+                    </div>
+                  </div>
+                </div>
+                <label class="f-label">亮度</label>
+                <input type="range" id="ledInk" oninput="liveLed()" min="0" max="100" value="30" style="width:100px">
+                <output class="num" id="ledPct">30%</output>
+              </div>
+              <select id="ledColorPreset" hidden>
+                <option value="#ff0000">红</option>
+                <option value="#ff4d00">橙红</option>
+                <option value="#ff8000">橙</option>
+                <option value="#ffc000">金黄</option>
+                <option value="#ffff00">黄</option>
+                <option value="#8ee600">黄绿</option>
+                <option value="#00c853">绿</option>
+                <option value="#00e5a0">青绿</option>
+                <option value="#00ffff">青</option>
+                <option value="#00b8ff">天蓝</option>
+                <option value="#0000ff" selected>蓝</option>
+                <option value="#7a2bff">紫蓝</option>
+                <option value="#c026ff">紫</option>
+                <option value="#ff2d78">品红</option>
+              </select>
+              <input type="color" id="ledColor" value="#0000ff" hidden>
+ 
+ </div></div></div></div><details id="tri420Bench" hidden><summary>4.2 寸三色 · 多色对照测试</summary>
+<p>测试使用当前正式驱动的原生波形，连续显示两个阶段；复用四色的阶段色码，不加载四色 LUT，不使用网点。会把屏幕切到图片模式，不改画布或图片槽。</p>
+<p>顶部固定参考：黑、白、红。下方七栏从左至右对应测试输入：黑、白、深灰、浅灰、红、黄、橙；不是预期显色的保证。</p>
+<button id="tri420Start" type="button" class="secondary" onclick="runTri420Bench()" disabled data-tone="purple">运行两阶段测试</button>
+<output id="tri420Status" aria-live="polite"></output></details></div></section><section id="display-panel" class="panel panel-main" data-layout-frame><header>
+          <span class="h-ic"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></span>
+          <div><h2>日历与时钟</h2></div>
+          <span class="sp"></span>
+          
+        </header><div class="pad"><input type="hidden" id="inkMode" value="1"><input type="hidden" id="inkTheme" value="1"><div class="cal-params compact-calendar"><div class="param-block act-block"><div class="row gap-lg cal-actions"><span class="seg" id="modeSeg"><button id="calendarmodebutton" type="button" class="primary om-choice" onclick="switchInk(1)">日历模式</button><button id="clockmodebutton" type="button" class="primary om-choice" onclick="switchInk(2)">时钟模式</button></span><button id="clearscreenbutton" type="button" class="secondary" onclick="clearInkScreen()" data-tone="red">清除屏幕</button></div></div><div class="param-grid"><div class="param-block calendar-choice"><h3 id="calendarThemeHeading"><span class="h-ic"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></span>日历主题</h3><div class="tools" id="themeTools" role="group" aria-labelledby="calendarThemeHeading"><button hidden id="xlStandardTheme" class="secondary om-choice" data-theme="0" onclick="switchInk(1,0)">标准双图</button><button class="secondary om-choice" data-theme="1" onclick="switchInk(1,1)">分栏大日期</button><button class="secondary om-choice" data-theme="2" onclick="switchInk(1,2)">经典月历</button><button class="secondary om-choice" data-theme="3" onclick="switchInk(1,3)">日期双栏</button><button class="secondary om-choice" data-theme="4" onclick="switchInk(1,4)">一周焦点</button><button class="secondary om-choice" data-theme="5" onclick="switchInk(1,5)">极简日历</button></div><div class="row"><label class="f-label" for="weekStart">周起始</label><select id="weekStart" onchange="setWeekStart(this.value)">
+							<option value="0" selected>星期日</option>
+							<option value="1">星期一</option>
+							<option value="2">星期二</option>
+							<option value="3">星期三</option>
+							<option value="4">星期四</option>
+							<option value="5">星期五</option>
+							<option value="6">星期六</option>
+						</select></div></div><div class="param-block clock-choice"><div class="row"><label class="f-label" for="partialClock">时钟分钟刷新</label><select id="partialClock" onchange="exclusive(async()=>{await writeInk([0x7a,+this.value]);await refreshExtra();})"><option value="0">全刷（默认）</option><option value="1">兼容屏局刷</option></select></div><details id="clockFontPanel"><summary>时钟字体（数字 0–9 和冒号）</summary>
+				<div class="clock-font-preview-frame">
+					<canvas id="clockFontCanvas" width="440" height="80" aria-label="时钟数字字库预览"></canvas>
+				</div>
+				<div class="clock-font-controls">
+					<label class="clock-font-file" for="clockFontFile" title="选择包含 0 至 9 和冒号的横向字库图片">
+						<span>字库图片</span>
+						<input id="clockFontFile" type="file" accept=".png,.jpg,.jpeg,.bmp,.webp,image/png,image/jpeg,image/bmp,image/webp" onchange="loadClockFontImage()">
+					</label>
+					<label class="clock-font-threshold" for="clockFontThreshold">
+						<span>黑白阈值</span>
+						<input id="clockFontThreshold" type="range" min="0" max="255" value="128" oninput="renderClockFontPreview()">
+						<output id="clockFontThresholdValue" for="clockFontThreshold">128</output>
+					</label>
+					<div class="clock-font-actions">
+						<button id="clockFontUploadButton" type="button" class="primary" onclick="uploadClockFont()" disabled data-tone="green">上传字体</button>
+						<button id="clockFontEraseButton" type="button" class="secondary" onclick="eraseClockFont()" disabled data-tone="amber">恢复默认</button>
+					</div>
+					<span id="clockFontStatus" class="clock-font-status" role="status" aria-live="polite">连接设备后读取字库状态</span>
+				</div>
+			</details></div></div></div><details id="xlImages" hidden><summary>标准日历 · 上下双图（每张 384×272）</summary>
+<p>独立保存到设备，恢复默认不会擦除普通图片槽。保存后点击「标准双图」刷新。</p><output id="xlImageStatus"></output>
+<div class="xl-grid"><article><strong>上图 · 默认日期</strong><input type="file" id="xlFile0" accept="image/*" onchange="xlLoad(0)">
+<canvas id="xlPreview0" width="384" height="272" aria-label="上图裁切预览"></canvas>
+<button type="button" onclick="xlOpenEdit(0)" data-tone="purple">在传图区编辑上图</button>
+<button data-xl-device onclick="xlImageAction(0,false)" data-tone="green">上传上图</button><button data-xl-device onclick="xlImageAction(0,true)" data-tone="amber">恢复日期</button></article><article><strong>下图 · 默认温度</strong><input type="file" id="xlFile1" accept="image/*" onchange="xlLoad(1)">
+<canvas id="xlPreview1" width="384" height="272" aria-label="下图裁切预览"></canvas>
+<button type="button" onclick="xlOpenEdit(1)" data-tone="purple">在传图区编辑下图</button>
+<button data-xl-device onclick="xlImageAction(1,false)" data-tone="green">上传下图</button><button data-xl-device onclick="xlImageAction(1,true)" data-tone="amber">恢复温度</button></article></div>
+<p>滚轮缩放，拖动定位；预览即发送内容。</p><button data-xl-device onclick="xlImageAction(2,false)" data-tone="green">同时上传两张</button><button data-xl-device onclick="xlImageAction(2,true)" data-tone="amber">全部恢复默认</button>
+</details></div></section><input type="hidden" id="slotInk" value="0"><section id="imageSlotsPanel" class="panel panel-main" data-layout-frame><header>
+          <span class="h-ic"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM72,56H216v62.75l-10.07-10.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L72,109.37ZM184,200H40V88H56v80a16,16,0,0,0,16,16H184Zm32-32H72V132l36-36,49.66,49.66a8,8,0,0,0,11.31,0L194.63,120,216,141.38V168ZM160,84a12,12,0,1,1,12,12A12,12,0,0,1,160,84Z"/></svg></span>
+          <div><h2>图片槽与轮播</h2></div>
+          <span class="sp"></span>
+          <button id="refreshSlotsButton" type="button" class="btn" onclick="observeInk(refreshExtra)" data-tone="blue">刷新槽位</button>
+          <button type="button" class="btn danger" data-slot-batch id="eraseInkSlots" onclick="eraseInkSlots()" data-tone="red">全部擦除</button>
+        </header><div class="pad"><div class="slide-row"><span class="sum"><span class="f-label">已用槽位</span><strong class="num" id="slotSummary">—</strong><span class="tag" id="slideState" role="status">当前未轮播</span></span><span class="interval"><label class="f-label" for="slotSlideMinutes">轮播间隔</label>
+					<input id="slotSlideMinutes" type="number" min="1" max="65535" value="5">
+					<span class="f-label">分钟</span></span>
+					<button data-slot-batch id="startSequentialSlideButton" type="button" class="primary" onclick="startSlotSlide(false)" data-tone="green">顺序轮播</button>
+					<button data-slot-batch id="startRandomSlideButton" type="button" class="secondary" onclick="startSlotSlide(true)" data-tone="green">随机轮播</button>
+					<button data-slot-batch id="stopSlideButton" type="button" class="secondary" onclick="stopSlotSlide()" data-tone="amber">停止</button>
+				</div><div id="slotGrid" class="slot-grid" aria-live="polite">
+				
+			</div>
+			<div id="slotPagination" class="slot-pagination slot-pager" hidden>
+				<button id="slotPrevPage" type="button" class="secondary" onclick="changeInkPage(-1)" aria-label="上一页">上一页</button>
+				<span class="pg-num" id="slotPageStatus">1 / 1</span>
+				<button id="slotNextPage" type="button" class="secondary" onclick="changeInkPage(1)" aria-label="下一页">下一页</button>
+			</div>
+			<div id="slotReadStatus" class="slot-status slot-note" hidden role="status" aria-live="polite"></div>
+		<p id="extraInfo" class="slot-note" hidden></p><div id="panelTools" hidden>
+<details id="nativeTools" hidden><summary>原生分辨率传图与图片组</summary><p>编辑器跟随设备驱动；旧槽固定为 400×300。此处可按原生分辨率单独管理图片组；会占用外置 Flash，已有旧槽不会被覆盖。</p> <label>图片组 <input type="number" min="1" value="1" id="nativeGroup"></label> <output id="nativeMeta"></output>
+<div><input type="file" accept="image/*" id="nativeFile"><button type="button" onclick="nativeAction('send')" data-tone="green">写入并刷新</button> <button type="button" onclick="nativeAction('save')" data-tone="green">仅保存</button> <button type="button" onclick="nativeAction('show')" data-tone="blue">显示此组</button> <button type="button" onclick="nativeAction('delete')" data-tone="red">擦除此组</button></div></details></div>
+			</div></section><section id="image-panel" class="panel panel-main" data-layout-frame><header>
+          
+          <div><h2><span class="title-emoji" aria-hidden="true">🎨</span> 图像创作与发送</h2></div>
+          <span class="sp"></span>
+          <button id="sendimgbutton" type="button" class="primary" onclick="sendimg()" data-tone="green">发送图片</button>
+        </header><div class="pad"><div class="studio"><div class="stage-col"><div class="flex-container canvas-tools tools">
+				<div class="flex-group tool-buttons">
+						<button id="brush-mode" title="画笔" class="tool-button">画笔</button>
+						<button id="text-mode" title="添加文字" class="tool-button">文字</button>
+						<button id="todo-mode" title="待办事项" class="tool-button">待办</button>
+						<button id="schedule-mode" title="课表" class="tool-button">课表</button>
+						<button id="matter-mode" title="待办事项模板" class="tool-button">事项模板</button>
+						<button id="undo-btn" title="撤销 (Ctrl+Z)" class="tool-button hide">↶</button>
+						<button id="redo-btn" title="重做 (Ctrl+Y)" class="tool-button hide">↷</button>
+					</div>
+				</div><div class="stage"><div class="canvas-container">
+				<div class="canvas-title"></div>
+				<div id="xlEditorBar" hidden><strong id="xlEditWhich"></strong> <button type="button" onclick="xlCloseEdit(true)" data-tone="green">应用到日历图片框</button> <button type="button" onclick="xlCloseEdit(false)">取消并返回</button></div>
+<canvas id="canvas" width="400" height="300"></canvas>
+				
+				<div class="flex-container canvas-tools">
+					<div class="flex-group brush-tools">
+						<label for="brush-color">颜色:</label>
+						<select id="brush-color">
+							<option value="#000000">黑色</option>
+							<option value="#FF0000">红色</option>
+							<option value="#FFFF00">黄色</option>
+							<option value="#00FF00">绿色</option>
+							<option value="#0000FF">蓝色</option>
+							<option value="#FFFFFF">白色</option>
+						</select>
+						<span class="brush-size-controls"><label for="brush-size">粗细:</label>
+						<input type="number" id="brush-size" value="2" min="1" max="100">
+						<input type="range" id="brush-size-range" value="2" min="1" max="100"></span>
+						<button id="eraser-mode" type="button" title="切换橡皮擦" class="tool-button">橡皮</button>
+					</div>
+				</div>
+				<div class="flex-container canvas-tools">
+					<div class="flex-group text-tools">
+						<label for="font-family">字体:</label>
+						<select id="font-family">
+							<option value="Arial">Arial</option>
+							<option value="sans-serif">Sans-serif</option>
+							<option value="monospace">Monospace</option>
+							<option value="SimSun">宋体</option>
+							<option value="SimHei">黑体</option>
+							<option value="Microsoft Yahei">微软雅黑</option>
+							<option value="Microsoft JhengHei">微软正黑体</option>
+							<option value="KaiTi">楷体</option>
+							<option value="NSimSun">新宋体</option>
+							<option value="FangSong">仿宋</option>
+							<option value="YouYuan">幼圆</option>
+							<option value="LiSu">隶书</option>
+							<option value="STHeiti">华文黑体</option>
+							<option value="STXihei">华文细黑</option>
+							<option value="STKaiti">华文楷体</option>
+							<option value="STSong">华文宋体</option>
+							<option value="STFangsong">华文仿宋</option>
+							<option value="STZhongsong">华文中宋</option>
+							<option value="STHupo">华文琥珀</option>
+							<option value="STXinwei">华文新魏</option>
+							<option value="STLiti">华文隶书</option>
+							<option value="STXingkai">华文行楷</option>
+							<option value="FZShuTi">方正舒体</option>
+							<option value="FZYaoti">方正姚体</option>
+							<option value="PingFang SC">苹方</option>
+							<option value="Source Han Sans CN">思源黑体</option>
+							<option value="Source Han Serif SC">思源宋体</option>
+							<option value="WenQuanYi Micro Hei">文泉驿微米黑</option>
+							</optgroup>
+						</select>
+						<span class="text-size-controls"><label for="font-size">大小:</label>
+						<input type="number" id="font-size" value="16" min="1" max="100">
+						<input type="range" id="font-size-range" value="16" min="1" max="100"></span>
+					</div>
+					<div class="flex-group text-tools">
+						<input type="text" id="text-input" placeholder="输入文字" style="width:150px">
+						<button id="text-bold" title="粗体">B</button>
+						<button id="text-italic" title="斜体">I</button>
+						<button id="add-text-btn" class="primary" data-tone="purple">添加文字</button>
+					</div>
+					<div class="flex-group todo-tools">
+						<label for="todo-font-size">大小:</label>
+						<input type="number" id="todo-font-size" value="16" min="8" max="100">
+						<input type="range" id="todo-font-size-range" value="16" min="8" max="100">
+					</div>
+					<div class="flex-group todo-tools">
+						<input type="text" id="todo-input" placeholder="输入待办事项" style="width:170px">
+						<select id="todo-color"><option value="#000000">黑色</option><option value="#FF0000">红色</option><option value="#FFFF00">黄色</option><option value="#00FF00">绿色</option><option value="#0000FF">蓝色</option></select>
+						<button id="todo-bold" title="粗体">B</button><button id="todo-italic" title="斜体">I</button>
+						<button id="toggle-todo-delete-btn" title="显示/隐藏删除按钮" class="primary">删除键</button><button id="add-todo-btn" class="primary" data-tone="purple">添加待办</button>
+					</div>
+					<div class="flex-group schedule-tools">
+						<label for="schedule-days">天数:</label><input type="number" id="schedule-days" value="5" min="1" max="7">
+						<label for="schedule-classes">节数:</label><input type="number" id="schedule-classes" value="6" min="1" max="12">
+						<label for="schedule-font-size">字号:</label><input type="number" id="schedule-font-size" value="12" min="6" max="32">
+						<button id="schedule-font-decrease-btn" title="减小字号">-</button><button id="schedule-font-increase-btn" title="增大字号">+</button>
+						<select id="schedule-color"><option value="#000000">黑色</option><option value="#FF0000">红色</option><option value="#FFFF00">黄色</option><option value="#0000FF">蓝色</option></select>
+						<button id="toggle-schedule-cell-indicator-btn" title="显示/隐藏选中标记" class="primary">标记</button><button id="create-schedule-btn" class="primary" data-tone="purple">生成课表</button>
+					</div>
+					<div class="flex-group schedule-tools">
+						<button id="schedule-zoom-in-btn" title="放大">+</button><button id="schedule-zoom-out-btn" title="缩小">-</button>
+						<button id="schedule-move-left-btn" title="左移">⇦</button><button id="schedule-move-up-btn" title="上移">⇧</button><button id="schedule-move-down-btn" title="下移">⇩</button><button id="schedule-move-right-btn" title="右移">⇨</button>
+					</div>
+					<div class="flex-group schedule-tools schedule-input-tools">
+						<textarea id="schedule-input" placeholder="输入课程，支持换行" rows="2" style="width:220px"></textarea><button id="schedule-input-confirm-btn" class="primary" data-tone="green">确定</button><button id="schedule-input-cancel-btn" class="secondary">取消</button>
+					</div>
+					<div class="flex-group matter-tools matter-actions">
+						<button id="matter-render-btn" class="primary" data-tone="purple">生成事项</button><button id="matter-add-limit-btn" data-tone="purple">添加限时</button><button id="matter-add-todo-btn" data-tone="purple">添加待办</button><button id="matter-add-schedule-btn" data-tone="purple">添加日程</button><button id="matter-clear-btn" class="secondary" data-tone="red">清空事项</button>
+					</div>
+					<div class="matter-tools matter-editor">
+						<div class="matter-section"><div class="matter-section-title">限时事项</div><table id="matter-limit-table"><thead><tr><th>名称</th><th>提醒</th><th>截止</th><th></th></tr></thead><tbody></tbody></table></div>
+						<div class="matter-section"><div class="matter-section-title">待办事项</div><table id="matter-todo-table"><thead><tr><th>事项</th><th>级别</th><th></th></tr></thead><tbody></tbody></table></div>
+						<div class="matter-section"><div class="matter-section-title">今日日程</div><table id="matter-schedule-table"><thead><tr><th>分类</th><th>内容</th><th></th></tr></thead><tbody></tbody></table></div>
+					</div>
+					<div class="flex-group crop-tools">
+						<button id="crop-zoom-in" title="放大" class="secondary">+</button>
+						<button id="crop-zoom-out" title="缩小" class="secondary">-</button>
+						<button id="crop-move-left" title="左移">⇦</button>
+						<button id="crop-move-up" title="上移">⇧</button>
+						<button id="crop-move-down" title="下移">⇩</button>
+						<button id="crop-move-right" title="右移">⇨</button>
+						<button class="primary" onclick="applyDither()" data-tone="green">完成</button>
+					</div>
+				</div>
+			</div>
+		<div class="flex-container image-action-bar">
+				<div class="flex-group">
+					<button type="button" class="secondary" onclick="clearCanvas()" data-tone="red">清除画布</button>
+					<button id="downloadArrayButton" type="button" class="secondary debug export-array-button" onclick="downloadDataArray()" data-tone="blue">导出数组</button>
+					
+					<button id="rotate-left" type="button" class="secondary" title="向左旋转">↶</button>
+					<button id="rotate-right" type="button" class="secondary" title="向右旋转">↷</button>
+					<button id="zoom-out-image" type="button" class="secondary" title="精细缩小图片">－</button>
+					<button id="zoom-in-image" type="button" class="secondary" title="精细放大图片">＋</button>
+					<button id="reset-transform" type="button" class="secondary" title="恢复图片默认位置、缩放和旋转" data-tone="amber">图像默认</button>
+					
+				</div>
+			</div>
+			</div><div class="status-bar"><b>状态：</b><span id="status"></span></div></div><div class="side-col"><div class="param-block"><h3>来源</h3>
+			<div class="om-import"><button class="primary" type="button" onclick="el('imageFile').click()" data-tone="purple">单图传图 · 选一张</button>
+<button class="secondary" type="button" onclick="el('collageFiles').click()" data-tone="purple">拼图 · 选多张</button>
+<input hidden type="file" id="imageFile" accept="image/*" onchange="updateImage()"><input hidden type="file" id="collageFiles" accept="image/*" multiple></div>
+<div id="ink22Launch" hidden><label>实验 · 9.7 寸 SSD2677 分窗 22 色照片 <input type="file" id="ink22File" accept="image/*"></label> <button type="button" onclick="sendInk22Photo()" data-tone="green">按实测色发送原图</button><small>无抖动；按图像内容分窗，各窗独立完成两阶段。可切换任务中止，不占图片槽。</small></div>
+<div class="flex-container collage-controls"><label for="collageLayout">拼图布局</label><select id="collageLayout" aria-label="拼图布局">
+					<option value="left-right">左右</option>
+					<option value="top-bottom">上下</option>
+					<option value="four-grid" selected>四宫格</option>
+					<option value="diagonal">对角</option>
+					<option value="three-horizontal">横向三宫格</option>
+					<option value="three-vertical">纵向三宫格</option>
+					<option value="six-grid">六宫格</option>
+					<option value="nine-grid">九宫格</option>
+				</select>
+				<button type="button" class="secondary" onclick="applyCollage()" data-tone="purple">生成拼图</button>
+			</div>
+			<div id="collageSelected" class="collage-selected" hidden role="status"></div>
+
+			</div><div class="param-block"><h3>输出</h3><div class="flex-container options image-options"><div class="flex-group"><label for="inkTestChart">七色测试图</label>
+<select id="inkTestChart" onchange="showInkChart(this.value)"><option value="">选择测试图</option><option value="vertical">标准竖条</option><option value="horizontal">标准横条</option><option value="diagonal">循环斜条</option><option value="mirror">上下反序对照</option><option value="fine">粗细条纹对照</option></select>
+<small id="inkChartNote" role="status"></small></div>
+				<div class="flex-group canvas-size-control">
+					<label for="canvasSize">画布尺寸:</label>
+					<select id="canvasSize"><option value="4.2_400_300">400 × 300</option></select>
+				</div>
+				<div class="flex-group color-mode-control">
+					<label for="ditherMode">颜色模式:</label>
+					<select id="ditherMode"><option value="fourColor">黑 / 白 / 黄 / 红</option></select>
+				</div>
+				<div class="flex-group dither-alg-control">
+					<label for="ditherAlg">抖动算法:</label>
+					<select id="ditherAlg" onchange="applyDither()">
+						<option value="floydSteinberg" selected>Floyd-Steinberg</option>
+						<option value="tgzAuto">TGZ-自动抖动</option>
+						<option value="atkinson">Atkinson</option>
+						<option value="bayer">Bayer</option>
+						<option value="stucki">Stucki</option>
+						<option value="jarvis">Jarvis-Judice-Ninke</option>
+						<option value="none">无抖动</option>
+                        <option value="grayInkNone" hidden disabled>无抖动 · 原生四灰阶</option>
+						<option value="epdOptimize">智能墨水屏优化</option>
+					</select>
+				</div>
+				<div class="flex-group tgz-filter-control">
+					<label for="tgzFilter">滤镜:</label>
+					<select id="tgzFilter" onchange="applyDither()">
+						<option value="none" selected>无滤镜</option>
+						<option value="contrastWarm">官方默认</option>
+						<option value="outdoor">户外</option>
+						<option value="amberFilm">琥珀映画</option>
+						<option value="filmNoirColor">彩色电影</option>
+						<option value="vintageSlide">反转片</option>
+						<option value="iphone4">iPhone4</option>
+						<option value="coldFilm">冷白皮</option>
+						<option value="nostalgia">古早风</option>
+						<option value="y2k">千禧风</option>
+						<option value="grayscale">灰度</option>
+						<option value="pureBlackWhite">黑白</option>
+						<option value="highContrastBW">高对比黑白</option>
+						<option value="crushBW">黑白场</option>
+						<option value="filmNoir">黑色电影</option>
+						<option value="pencil">铅笔</option>
+						<option value="colorPencil">彩铅</option>
+						<option value="sepia">棕褐</option>
+						<option value="redWhite">红白</option>
+						<option value="blackYellow">黑黄</option>
+						<option value="chrome">铬黄</option>
+						<option value="chromeRed">铬红</option>
+						<option value="redTriTone">黑白红</option>
+						<option value="yellowTriTone">黑白黄</option>
+						<option value="pureRedBlack">红色调</option>
+						<option value="pureYellowBlack">黄色调</option>
+						<option value="color">彩色</option>
+					</select>
+				</div>
+				</div></div></div></div><div class="console-tone"><div class="tone-sliders tone-row" role="group" aria-label="图像调整">
+<div class="flex-group image-range-group strength-range">
+					<label for="ditherStrength">抖动强度:</label>
+					<input type="range" min="0" max="5" step="0.1" value="1.0" id="ditherStrength">
+					<label id="ditherStrengthValue">1.0</label>
+				</div>
+				<div class="flex-group image-range-group contrast-range">
+					<label for="ditherContrast">对比度:</label>
+					<input type="range" min="0.5" max="2" step="0.1" value="1.2" id="ditherContrast">
+					<label id="ditherContrastValue">1.2</label>
+				</div>
+				<div class="flex-group image-range-group brightness-range">
+					<label for="ditherBrightness">亮度:</label>
+					<input type="range" min="-80" max="80" step="1" value="0" id="ditherBrightness">
+					<label id="ditherBrightnessValue">0</label>
+				</div>
+				<div class="flex-group image-range-group saturation-range">
+					<label for="ditherSaturation">饱和度:</label>
+					<input type="range" min="0" max="2.5" step="0.1" value="1.2" id="ditherSaturation">
+					<label id="ditherSaturationValue">1.2</label>
+				</div>
+				</div>
+			<button type="button" class="secondary reset-adjustments-button" onclick="resetImageAdjustments()" title="恢复抖动、亮度和饱和度默认参数" data-tone="amber">参数默认</button></div><details id="inkTune" hidden>
+ <summary>七色无抖动调参台 · 阈值 / A-B / 实测色卡</summary>
+ <p id="tuneHint"></p><button type="button" id="tuneEnable" data-tone="purple">切到七色实色，开始调参</button>
+ <section id="tuneBody"><div id="tuneSliders"></div>
+ <div class="tuneActions"><button type="button" id="tunePin" data-tone="green">锁定当前为 A</button><button type="button" id="tuneRestore" data-tone="amber">恢复 A 参数</button><button type="button" id="tuneReset" data-tone="amber">重置高级阈值</button><button type="button" id="tuneCopy" data-tone="blue">复制参数</button><button type="button" id="tuneImport" data-tone="blue">载入下方参数</button></div>
+ <label><input type="checkbox" id="tuneEstimate"> A/B 按历史七色实测 RGB 估色（仅对比小图，不影响发送）</label>
+ <div class="tuneCompare"><figure><figcaption>A · 已锁定</figcaption><canvas id="tuneA"></canvas></figure><figure><figcaption>B · 当前预览</figcaption><canvas id="tuneB"></canvas></figure></div>
+ <label>参数 JSON（可复制或粘贴）<textarea id="tuneJSON" rows="3" spellcheck="false"></textarea></label></section>
+ <output id="tuneMsg" aria-live="polite"></output>
+ <details><summary>10.2SE LUT 历史实测色卡（参考，不发送）</summary><div id="tuneRefs"></div></details>
+ </details>
+ <input type="hidden" id="mtusize" value=""><input type="hidden" id="interleavedcount" value="">
+			
+			</div></section><section id="settings-panel" class="panel panel-main" data-layout-frame><header>
+          
+          <div><h2><span class="title-emoji" aria-hidden="true">⚙️</span> 维护与设置</h2></div>
+        </header><div class="pad"><div class="maint-cards"><div class="m-card"><div class="m-card-head"><div><h3>固件升级 · ZKONG</h3></div></div><div class="maint-body"><input type="file" id="otaFile" accept=".omota"><button id="otaStart" onclick="updateInk()" data-tone="amber">升级固件</button> <output id="otaStatus" aria-live="polite">连接后显示版本</output>
+</div></div><div class="m-card"><div class="m-card-head"><div><h3>外观与布局</h3></div></div><div class="maint-body">
+<div class="footer">
+			<span class="background-settings">
+				<button id="toggleBackgroundControls" type="button" class="secondary background-toggle" aria-expanded="false" aria-controls="backgroundControls" data-tone="purple">网页背景</button>
+				<span id="backgroundControls" class="background-controls" hidden>
+					<span class="background-file-group"><input type="file" id="pageBackgroundFile" accept=".png,.jpg,.jpeg,.webp,.bmp"><button id="openBackgroundSettings" type="button" class="secondary" data-tone="purple">背景设置</button></span>
+					<span class="background-slider-group"><span class="background-slider-row"><label for="glassClarityRange">背景清晰度:</label><input type="range" id="glassClarityRange" min="0" max="1" step="0.01" value="0"><span id="glassClarityValue" class="opacity-value">0%</span></span></span>
+					<span class="background-button-group"><button id="clearPageBackground" type="button" class="secondary" data-tone="red">清除背景</button><button id="resetBackgroundDefaults" type="button" class="secondary" data-tone="amber">恢复默认</button></span>
+				</span>
+			</span></div><div class="m-card-actions wrap"><button type="button" class="btn" onclick="el('exportLayout').click()" data-tone="blue">导出布局</button><button type="button" class="btn" onclick="el('importLayout').click()" data-tone="blue">加载本地布局</button></div><div class="maint-prefs"><span class="background-slider-row"><label for="uiOpacityRange">UI透明度:</label><input type="range" id="uiOpacityRange" min="0" max="1" step="0.01" value="0.72"><span id="uiOpacityValue" class="opacity-value">72%</span></span><button id="layoutEditorButton" type="button" class="btn" title="编辑网页控件位置" data-tone="purple">编辑布局</button></div></div></div><div class="m-card overview-card"><div class="m-card-head"><div><h3>设备概览</h3></div></div><div class="maint-body"><div class="kpis" id="omOverview" aria-label="设备概览">
+        <div class="kpi">
+          <div class="k"><span>设备连接</span><span class="status-pill" id="connStatus"><span class="dot"></span><span id="console-link-text">未连接</span></span></div>
+          <div class="v num" id="kpi-conn">—</div>
+          <div class="foot" id="kpi-conn-sub" hidden>等待连接设备</div>
+        </div>
+        <div class="kpi">
+          <div class="k"><span>图片槽占用</span></div>
+          <div class="v num" id="kpi-slots">—</div>
+          <div class="foot" id="kpi-slots-sub" hidden>等待设备目录</div>
+        </div>
+        <div class="kpi">
+          <div class="k"><span>电池电压</span></div>
+          <div class="v num" id="kpi-power">—</div>
+          <div class="foot" id="kpi-power-sub" hidden>等待设备读数</div>
+        </div>
+        
+      </div></div></div></div></div></section></div></div></div></div><div id="backgroundSettingsModal" class="modal-overlay" hidden>
+		<div class="background-modal" role="dialog" aria-modal="true" aria-labelledby="backgroundSettingsTitle">
+			<div class="modal-header"><h4 id="backgroundSettingsTitle">背景设置</h4><button id="closeBackgroundSettings" type="button" class="icon-button" aria-label="关闭">×</button></div>
+			<div class="background-preview"><div class="background-preview-image"></div><div class="background-preview-mask"></div></div>
+			<div class="background-fit-options"><button type="button" class="tool-button" data-bg-fit="cover">填充裁切</button><button type="button" class="tool-button active" data-bg-fit="contain">完整显示</button><button type="button" class="tool-button" data-bg-fit="100% 100%">拉伸铺满</button><button type="button" class="tool-button" data-bg-toggle="flipX">水平翻转</button><button type="button" class="tool-button" data-bg-toggle="flipY">垂直翻转</button></div>
+			<div class="background-edit-grid">
+				<label for="bgZoomRange">缩放</label><input type="range" id="bgZoomRange" min="0.5" max="3" step="0.01" value="1"><span id="bgZoomValue" class="opacity-value">100%</span>
+				<label for="bgOffsetXRange">横向移动</label><input type="range" id="bgOffsetXRange" min="-40" max="40" step="1" value="0"><span id="bgOffsetXValue" class="opacity-value">0%</span>
+				<label for="bgOffsetYRange">纵向移动</label><input type="range" id="bgOffsetYRange" min="-40" max="40" step="1" value="0"><span id="bgOffsetYValue" class="opacity-value">0%</span>
+				<label for="bgRotateRange">旋转</label><input type="range" id="bgRotateRange" min="-180" max="180" step="1" value="0"><span id="bgRotateValue" class="opacity-value">0°</span>
+				<label for="bgBrightnessRange">亮度</label><input type="range" id="bgBrightnessRange" min="0.4" max="1.6" step="0.01" value="1"><span id="bgBrightnessValue" class="opacity-value">100%</span>
+				<label for="bgContrastRange">对比度</label><input type="range" id="bgContrastRange" min="0.5" max="1.8" step="0.01" value="1"><span id="bgContrastValue" class="opacity-value">100%</span>
+				<label for="bgSaturationRange">饱和度</label><input type="range" id="bgSaturationRange" min="0" max="2" step="0.01" value="1"><span id="bgSaturationValue" class="opacity-value">100%</span>
+				<label for="bgMaskRange">背景遮罩</label><input type="range" id="bgMaskRange" min="0" max="0.7" step="0.01" value="0.22"><span id="bgMaskValue" class="opacity-value">22%</span>
+			</div>
+			<div class="modal-actions"><button id="resetBackgroundAdjustments" type="button" class="secondary" data-tone="amber">重置调节</button><button id="doneBackgroundSettings" type="button" class="primary" data-tone="green">完成</button></div>
+		</div>
+	</div>
+	<script type="text/javascript" src="js/tgz-filter-curves.js?v=20260915-tgz"></script>
+	<script type="text/javascript" src="js/tgz-filter-lut.js?v=20260915-tgz"></script>
+	<script type="text/javascript" src="js/tgz-filters.js?v=20260915-tgz"></script>
+	<script type="text/javascript" src="js/tgz-dither-luts.js?v=20260915-tgz"></script>
+	<script type="text/javascript" src="js/dithering.js?v=20260915-tgz"></script>
+	<script type="text/javascript" src="js/rle.js"></script><script type="text/javascript" src="js/collage.js?v=209"></script>
+	<script type="text/javascript" src="js/paint.js?v=20260912-brush-eraser-toggle"></script>
+	<script type="text/javascript" src="js/crop.js?v=209"></script>
+	<script src="js/om-tune.js?v=1"></script><script src="js/om-xl-codec.js?v=219-tune1"></script><script src="js/om-xl.js?v=219-tune1"></script><script src="js/om-font.js?v=209"></script><script src="js/om-editor.js?v=219-tune1"></script><script src="js/om-ink22.js?v=220"></script><script src="js/om-panels.js?v=232-calendar-preview"></script><script src="js/om-ink.js?v=220-log3"></script><script src="js/om-v12.js?v=213"></script><script src="js/om-gr-ui.js?v=221"></script><script src="js/om-layout.js?v=210"></script><script src="js/om-background.js?v=19"></script><script src="js/om-preferences.js?v=209"></script><script src="js/om-console.js?v=5"></script><script src="js/calendar-preview.js"></script></body></html>

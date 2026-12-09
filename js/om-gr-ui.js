@@ -1,0 +1,276 @@
+function addLog(logTXT, action = '') {
+  const log = document.getElementById("log");
+  el("inkStatus").textContent=logTXT;
+  const now = new Date();
+  const time = String(now.getHours()).padStart(2, '0') + ":" +
+    String(now.getMinutes()).padStart(2, '0') + ":" +
+    String(now.getSeconds()).padStart(2, '0') + " ";
+
+  const logEntry = document.createElement('div');
+  const timeSpan = document.createElement('span');
+  logEntry.className = 'log-line';
+  timeSpan.className = 'time';
+  timeSpan.textContent = time;
+  logEntry.appendChild(timeSpan);
+
+  const err=/失败|错误|超时|未完成/.test(logTXT);
+  if(err) action='错误'; else if(!action && /完成|CRC 正确/.test(logTXT)) action='完成';
+  if (action !== '') {
+    const actionSpan = document.createElement('span');
+    actionSpan.className = 'action';
+    actionSpan.textContent = action+' ';
+    logEntry.appendChild(actionSpan);
+  }
+  const message=document.createElement('span');message.className='log-message';message.textContent=logTXT;
+  logEntry.appendChild(message);
+  logEntry.classList.toggle('log-error',err);
+
+  const follow=log.scrollHeight-log.clientHeight-log.scrollTop<=4;
+  log.appendChild(logEntry);
+  if(follow) log.scrollTop = log.scrollHeight;
+
+  while (log.childNodes.length > 1000) {
+    log.removeChild(log.firstChild);
+  }
+  return logEntry;
+}
+
+// Average application-data throughput; excludes ATT headers and panel refresh.
+function transferPace(start,bytes){
+ const elapsed=Math.max(0,performance.now()-start);
+ const rate=elapsed>0?bytes*1000/elapsed:0;
+ return (rate>=1024?(rate/1024).toFixed(1)+' KiB/s':Math.round(rate)+' B/s')+' · '+(elapsed/1000).toFixed(2)+' s';
+}
+function transferStats(start,done,total,bytes,packets,planned){
+ return Math.floor(100*done/Math.max(1,total))+'% · '+packets+(planned?' / '+planned:'')+' 包 · '+transferPace(start,bytes);
+}
+// A progress line belongs to one operation, even when other messages interleave.
+let logGeneration=0;
+function progressLog(){
+  let row;const generation=logGeneration;
+  return message=>{
+    checkAction();if(generation!==logGeneration)return;
+    if(!row){row=addLog(message,'传输');return;}
+    if(!row.isConnected){row=addLog(message,'传输');return;}
+    const log=el('log'),follow=log.scrollHeight-log.clientHeight-log.scrollTop<=4;
+    row.lastChild.textContent=message;
+    if(follow)log.scrollTop=log.scrollHeight;
+    el('inkStatus').textContent=message;
+  };
+}
+
+
+function clearLog(){logGeneration++;el('log').replaceChildren();}
+async function copyInkLog(){try{await navigator.clipboard.writeText(Array.from(el('log').children,n=>n.textContent).join('\n'));el('inkStatus').textContent='日志已复制';}catch(e){addLog('复制失败：'+e.message);}}
+let slotPage=0, slotMap=null, slotChar=null, diagChar=null;
+const PAGE=8;
+function changeInkPage(by){slotPage+=by;renderInkSlots();}
+function nativeCacheKey(id,v,k){return 'om-native-preview:'+dev?.id+':'+id+':'+v+':'+k;}
+function renderInkSlots(){
+ hideSlotZoom();const grid=el('slotGrid');grid.replaceChildren();const phys=slotMap?.[1]??caps?.[3]??0,id=reportedPanel,v=+el('nativeMode').value||0,blocks=id?Math.ceil(nGeometry(id,v).bytes/32512):1,n=Math.floor(phys/blocks);
+ let occupied=0;for(let k=0;k<n;k++){const map=id?(nativeCatalog?.[0]===id?nativeCatalog:null):slotMap;const bits=map?map[2+(id?8*v:0)+(k>>3)]:!id&&k<8?caps?.[4]:0;if(bits&(1<<(k&7)))occupied++;}
+ const disabled=protectedAction||!tx;slotPage=Math.max(0,Math.min(slotPage,Math.ceil(n/PAGE)-1));
+ for(let slot=slotPage*PAGE;slot<Math.min(n,(slotPage+1)*PAGE);slot++){
+ const bit=1<<(slot%8),i=slot>>3;let used=!!((slotMap?slotMap[2+i]:caps[4])&bit),reserved=!!((slotMap?slotMap[10+i]:caps[5])&bit),owned=slotMap?!!(slotMap[18+i]&bit):used;
+    if(id){used=owned=nativeCatalog?.[0]===id&&!!(nativeCatalog[2+8*v+i]&bit);reserved=false;
+     for(let j=0;j<blocks;j++){const p=phys-1-slot*blocks-j;if(slotMap?.[10+(p>>3)]&(1<<(p%8)))reserved=true;}}
+    const item = document.createElement('div');
+    item.dataset.slotKey=String(slot);item.className = `slot-item${+el('slotInk').value === slot ? ' selected' : ''}`;
+    const preview=document.createElement('div');preview.className='slot-preview slot-thumb empty';
+    preview.textContent=used?'有图':reserved?'占用':'空';
+    const sending=pendingSlot?.slot===slot&&pendingSlot.session===tx;
+    let url=sending?pendingSlot.url:(used&&!id&&slotImages.get(slot));if(id&&used)try{url=localStorage.getItem(nativeCacheKey(id,v,slot));}catch{}
+    if(url){const img=new Image();img.alt='槽 '+(slot+1)+' 图片预览';img.src=url;
+     preview.replaceChildren(img);preview.tabIndex=0;preview.setAttribute('aria-label',img.alt+'，放大查看');
+     preview.onpointerenter=preview.onfocus=()=>showSlotZoom(preview,url);
+     preview.onpointerleave=preview.onblur=hideSlotZoom;
+     preview.onclick=()=>showSlotZoom(preview,url);
+    }
+    const content = document.createElement('div');
+    content.className = 'si-top';
+    const label = document.createElement('div');
+    label.className = 'si-name';
+    const title = document.createElement('strong');
+    title.textContent = `槽位 ${slot + 1}`;
+    const state = document.createElement('span');
+    state.className = 'slot-state si-status';
+    const protectedLabel=!id&&nativeCatalog?.[1]===slot?'时钟字库保留':'非空或读取异常，已保护';
+    if(reserved&&!owned)item.title='此区域不是可擦除的本机图片：'+protectedLabel;
+    state.textContent = `${sending ? '正在存入' : used ? '已存图片' : reserved ? protectedLabel : '空闲'}${+el('slotInk').value === slot ? ' · 当前' : ''}`;
+    label.append(title);
+    const actions = document.createElement('div');
+    actions.className = 'slot-actions si-acts';
+    const select = f=>()=>{el('slotInk').value=slot;return f();};
+    const group=action=>select(()=>{el('nativeGroup').value=slot+1;return nativeAction(action);});
+    const specs=id?[
+      ['存入','primary',select(()=>sendimg(true)),!!reserved&&!owned],
+      ['显示','secondary',group('show'),!used&&(!reserved||!!nativeCatalog)],
+      ['删除','danger',group('delete'),!owned&&(!reserved||!!nativeCatalog)]
+    ]:[
+      ['存入','primary',select(()=>sendimg(true)),reserved],
+      ['显示','secondary',select(()=>slotOp(0x62)),!used],
+      ['删除','danger',select(()=>slotOp(0x63)),!owned]
+    ];
+    if(!id&&used&&!url&&previewChar)specs.push(['回读预览','secondary',select(()=>readSlotPreview(slot)),false]);
+    for (const [text, className, action, unavailable] of specs) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn sm '+className; button.textContent = text;
+      button.disabled = disabled || unavailable;
+      button.addEventListener('click', action);
+      actions.appendChild(button);
+    }
+    content.append(preview, label, state);
+    item.append(content, actions);
+    grid.appendChild(item);if(typeof applyOne==="function"){applyOne(item);item.querySelectorAll("*").forEach(applyOne);}
+  }
+
+ if(typeof scheduleLayoutFit==='function')scheduleLayoutFit();
+ el('slotSummary').textContent=n?occupied+' / '+n:'—';
+ el('slotPagination').hidden=n<=PAGE;el('slotPrevPage').disabled=disabled||!slotPage;
+ el('slotNextPage').disabled=disabled||(slotPage+1)*PAGE>=n;
+ el('slotPageStatus').textContent=(slotPage+1)+' / '+Math.max(1,Math.ceil(n/PAGE));
+ el('slotReadStatus').textContent=(id===108&&phys===24&&!caps?.[3])?'内置 Flash · 24 槽 · 每槽 8 KiB':id?('每图 '+blocks+' 个 32 KiB 块 · '+phys+' 个物理块'):n?'每槽 32 KiB · 已占用的非本机数据保留':'等待设备报告';
+}
+function switchInk(mode,theme){
+ if(!tx||protectedAction||![1,2].includes(mode))return;
+ theme=Number(theme??el('inkTheme').value);if(!theme&&!(reportedPanel===108&&deviceVer>=226)&&(mode!==1||deviceVer<211||!xlPanel(reportedPanel)))theme=1;
+ const label=mode===2?'时钟':'日历 · '+(document.querySelector('[data-theme="'+theme+'"]')?.textContent||theme);
+ return exclusive(async replacing=>{
+  const started=performance.now(),packet=[0x51,mode,theme,1,...timeBytes()];
+  const stamp=new Date(new DataView(Uint8Array.from(packet.slice(4)).buffer).getUint32(0,true)*1000).toISOString().slice(0,19).replace('T',' ');
+  const accepted=()=>acceptDisplay(mode,theme,label,' · 随模式校时 '+stamp);
+  const finished=()=>addLog(label+'：刷新完成 · 总耗时 '+((performance.now()-started)/1000).toFixed(1)+' s','显示');
+  if(deviceVer>=208){
+   await writeInk(packet);accepted();el('slideState').textContent='轮播已停止';
+   await waitPanel();finished();return;
+  }
+  let state=await statusInk();checkAction();
+  const busy=s=>s.getUint8(4)||s.getUint8(6);
+  if(replacing||busy(state)){
+   if(caps?.[2]&128)await writeInk([0x67]);
+   else if(state.getUint8(6)||(!state.getUint8(4)&&replacing))await writeInk([0x44]);
+  }
+  // Try the requested view immediately. Retry a busy rejection only until release.
+  let grace=!!busy(state);
+  const until=performance.now()+(reportedPanel?300000:80000);
+  for(;;){
+   try{await writeInk(packet);break;}catch(e){
+    checkAction();if(!dev?.gatt.connected)throw e;
+    state=await statusInk();checkAction();
+    if(!busy(state)&&!grace)throw e;
+    while(busy(state)){
+     if(performance.now()>=until)throw Error(label+'：设备仍忙，切换超时');
+     await actionDelay(40);checkAction();state=await statusInk();checkAction();
+    }
+    grace=false;
+   }
+  }
+  accepted();el('slideState').textContent='轮播已停止';
+  await waitPanel();finished();
+ },{prepare:false,view:[mode,theme,label]});
+}
+function clearInkScreen(){
+ if(deviceVer<206)return sendimg(false,true);
+ return exclusive(async()=>{await writeInk([0x5e]);acceptPicture('清屏');await waitPanel();addLog('清屏完成');},pictureView('清屏'));
+}
+
+let previewChar=null;
+const slotImages=new Map();
+let pendingSlot=null;
+function hideSlotZoom(){el('slotZoom')?.remove();}
+function showSlotZoom(anchor,url){
+ if(document.body.classList.contains('layout-editing'))return;
+ hideSlotZoom();const box=document.createElement('div'),img=new Image(),r=anchor.getBoundingClientRect();
+ const w=Math.min(410,innerWidth-16),h=Math.min(310,innerHeight-16);
+ box.id='slotZoom';box.setAttribute('aria-hidden','true');img.alt='';img.src=url;box.append(img);
+ const clamp=(v,limit)=>Math.max(8,Math.min(v,limit-8));
+ box.style.width=w+'px';box.style.height=h+'px';
+ box.style.left=clamp(r.right+w+8<=innerWidth?r.right+6:r.left-w-6,innerWidth-w)+'px';
+ box.style.top=clamp(r.top,innerHeight-h)+'px';document.body.append(box);
+}
+window.addEventListener('scroll',hideSlotZoom);window.addEventListener('resize',hideSlotZoom);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSlotZoom();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.slot-preview'))hideSlotZoom();},true);
+// Original colour preview only; the BLE frame still uses the four-colour encoder.
+function uploadSlotPreview(){
+ const c=document.createElement('canvas'),original=!paintManager.currentTool&&cropManager.originalImage;
+ if(original){const k=Math.min(1,480/original.naturalWidth,480/original.naturalHeight);
+  c.width=Math.max(1,Math.round(original.naturalWidth*k));c.height=Math.max(1,Math.round(original.naturalHeight*k));
+  c.getContext('2d').drawImage(original,0,0,c.width,c.height);
+ }else{c.width=canvas.width;c.height=canvas.height;
+  if(canvas.dataset.collageEditing==='1'&&ditherSourceImageData)c.getContext('2d').putImageData(ditherSourceImageData,0,0);
+  else c.getContext('2d').drawImage(canvas,0,0);}
+ return c.toDataURL('image/webp',0.84);
+}
+function clearSlotPreviews(){slotImages.clear();pendingSlot=null;hideSlotZoom();}
+function slotCacheKey(id){return dev?.id?'om-slot:v1:'+dev.id+':'+id:null;}
+function cacheSlotImage(id,url){
+ slotImages.set(id,url);const key=slotCacheKey(id);
+ try{if(key)localStorage.setItem(key,url);}catch{try{if(key)localStorage.removeItem(key);}catch{} /* Retain current preview in memory only. */}
+}
+function forgetSlotImage(id){
+ slotImages.delete(id);const key=slotCacheKey(id);try{if(key)localStorage.removeItem(key);}catch{}
+}
+function reconcileSlotCache(){
+ const n=slotMap?.[1]??caps?.[3];if(n==null)return;
+ for(let i=0;i<n;i++){
+  const used=(slotMap?slotMap[2+(i>>3)]:caps[4])&(1<<(i%8));
+  if(!used){forgetSlotImage(i);continue;}
+  if(!slotImages.has(i)){const key=slotCacheKey(i);
+   try{const url=key&&localStorage.getItem(key);if(url&&/^data:image\/(?:png|webp);base64,/.test(url))slotImages.set(i,url);}catch{}}
+ }
+}
+// Match device thumbnail sampling; always use the transmitted four-colour bytes.
+function previewTile(frame){
+ const out=new Uint8Array(1200);
+ for(let y=0;y<60;y++)for(let x=0;x<80;x++){
+  const px=x*5+2,v=frame[(y*5+2)*100+(px>>2)]>>(6-2*(px%4))&3;
+  out[y*20+(x>>2)]|=v<<(6-2*(x%4));
+ }
+ return previewURL(out,80,60);
+}
+function previewURL(bytes,w=400,h=300){const c=document.createElement('canvas');c.width=w;c.height=h;
+ const ctx=c.getContext('2d'),im=ctx.createImageData(w,h),pal=[[0,0,0,255],[255,255,255,255],[255,255,0,255],[255,0,0,255]];
+ let at=0;for(const b of bytes){for(let shift=6;shift>=0;shift-=2){im.data.set(pal[(b>>shift)&3],at);at+=4;}}ctx.putImageData(im,0,0);return c.toDataURL('image/png');}
+function readSlotPreview(slot){return exclusive(async()=>{
+ forgetSlotImage(slot);renderInkSlots();
+ const source=previewChar,target=tx;if(!source||!target)throw Error('请使用支持读槽的固件');
+ const small=deviceVer>=180, total=small?1200:30000, start=performance.now(),name='槽 '+(slot+1)+' 回读';
+ const progress=progressLog();const log=(t,update=false)=>{checkAction();(update?progress:addLog)(name+' · '+t);el('slotReadStatus').textContent=t;};
+ log('0% · '+(small?'生成 80×60 缩略图':'旧固件，兼容模式回读全图'));
+ try{
+ const data=new Uint8Array(total),st=await statusInk(),step=Math.min(232,st.getUint16(12,true)-8);
+ if(step<1)throw Error('读取 MTU 无效');
+ if(small){await writeInk([0x6a,slot]);for(let i=0;;i++){
+  checkAction();const s=await statusInk();if(!s.getUint8(4)){if(s.getUint8(5))throw Error('设备读槽/校验失败 '+s.getUint8(5));break;}
+  if(i>=120)throw Error('等待生成缩略图超时');await actionDelay(40);
+ }}
+ let crc=null,last=0,packets=0;
+ for(let off=0;off<total;){checkAction();const n=Math.min(step,total-off);
+  if(target!==tx||source!==previewChar)throw Error('设备连接已改变');
+  await writeInk([small?0x6b:0x65,slot,off&255,off>>8,n]);const d=await source.readValue();
+  if(d.byteLength!==8+n||d.getUint8(0)!==(small?2:1)||d.getUint8(1)!==slot||d.getUint16(2,true)!==off)throw Error('槽回读偏移或长度不匹配');
+  const c=d.getUint32(4,true);if(crc!==null&&crc!==c)throw Error('读取期间槽内容已更改');crc=c;
+  data.set(new Uint8Array(d.buffer,d.byteOffset+8,n),off);off+=n;packets++;
+  const pct=Math.floor(100*off/total);if(pct<100&&pct>=last+15){log(pct+'% · '+off+' / '+total+' B · '+packets+' / '+Math.ceil(total/step)+' 包 · '+transferPace(start,off),true);last=pct;}
+ }
+ checkAction();if(crc32(data)!==crc||target!==tx||source!==previewChar)throw Error('槽回读 CRC 或连接校验失败');
+ cacheSlotImage(slot,small?previewURL(data,80,60):previewTile(data));renderInkSlots();
+ log('100% · '+total+' B / '+packets+' 包 · '+transferPace(start,total)+' · CRC 正确');
+ }catch(e){checkAction();throw Error(name+'已停止：'+e.message);}
+});}
+async function slideStatus(){if(!diagChar||!(caps?.[2]&128))return;const d=await diagChar.readValue();
+ el('slideState').textContent=['轮播已停止','顺序轮播中','随机轮播中'][d.getUint8(7)]||'未知';}
+function startSlotSlide(random){const n=Number(el('slotSlideMinutes').value);
+ if(!Number.isInteger(n)||n<1||n>65535){addLog('轮播间隔须为 1–65535 分钟');return;}
+ return exclusive(async()=>{await writeInk(reportedPanel?[0x7b,random?2:1,n&255,n>>>8,+el('nativeMode').value]:[0x68,random?2:1,n&255,n>>>8]);await waitPanel();await slideStatus();});}
+function stopSlotSlide(){return exclusive(async()=>{await writeInk([0x68,0,0,0]);await slideStatus();});}
+function eraseInkSlots(){if(reportedPanel){
+ const id=reportedPanel,v=+el('nativeMode').value;if(!confirm('仅擦除当前驱动及颜色模式下的已提交图片槽？'))return;
+ return exclusive(async()=>{await refreshCatalog();if(nativeCatalog?.[0]!==id)throw Error('请重新读取槽位');
+ try{for(let k=0;k<64;k++)if(nativeCatalog[2+v*8+(k>>3)]&(1<<(k&7))){await writeInk([0x5d,v,k]);await waitPanel();try{localStorage.removeItem(nativeCacheKey(id,v,k));}catch{}}}
+ finally{if(running===sequence)await refreshExtra();}addLog('当前驱动的图片槽已擦除');});
+ }if(!confirm('擦除全部由本固件写入的图片槽？不可撤销。外来数据不会擦除。'))return;
+ return exclusive(async()=>{try{await writeInk([0x69]);await waitPanel();checkAction();addLog('本机拥有的图片已擦除，保留区不受影响');}
+ finally{if(running===sequence){await refreshExtra();await slideStatus();}}});}
+document.addEventListener('click',e=>{if(locked&&!protectedAction&&e.target.closest('#image-panel .tool-button,.om-import button,.app-top-nav a'))void interruptInk();},true);
