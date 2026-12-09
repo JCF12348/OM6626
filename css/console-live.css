@@ -308,8 +308,12 @@ body.console-template #display-panel #themeTools button[data-theme="2"] {--theme
 body.console-template #display-panel #themeTools button[data-theme="3"] {--theme-bg:#f0e7ff;--theme-color:#63408d}
 body.console-template #display-panel #themeTools button[data-theme="4"] {--theme-bg:#d9f3ef;--theme-color:#14665b}
 body.console-template #display-panel #themeTools button[data-theme="5"] {--theme-bg:#fbe7ef;--theme-color:#893559}
+body.console-template #display-panel #themeTools button[data-theme="6"] {--theme-bg:#e5f2df;--theme-color:#375c34}
+body.console-template #display-panel #themeTools button[data-theme="7"] {--theme-bg:#f9e8df;--theme-color:#844426}
+body.console-template #display-panel #themeTools button[data-theme="8"] {--theme-bg:#ffe4df;--theme-color:#922f36}
+body.console-template #display-panel #themeTools button[data-theme="9"] {--theme-bg:#e0eff5;--theme-color:#285974}
 body.console-template #display-panel #themeTools button[data-theme] {background:var(--theme-bg);color:var(--theme-color);border-color:var(--theme-color)}
-body.console-template #display-panel #themeTools button[aria-pressed=true] {background:var(--theme-color);color:white;outline-color:var(--theme-color);outline-offset:1px}
+body.console-template #display-panel #themeTools button[aria-pressed=true] {background:var(--theme-color,#385575);color:white;outline-color:var(--theme-color);outline-offset:1px}
 
 .console-template #connectionToolbar :is(#idInk,#vbatInk)[hidden]{display:none!important}
 .console-template #display-panel #calendarThemeHeading{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-2);flex-basis:100%;width:100%;margin:0;padding:0;border:0;background:none;font-size:14.5px;font-weight:700;color:var(--ink-1)}

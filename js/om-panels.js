@@ -49,7 +49,7 @@ function nGeometry(id,v){
  const [,w,h,kind]=m,rot=[13,14,15,18].includes(trialParent(id)),pw=rot?h:w,ph=rot?w:h;
  const b=v===1||[8,9,26,28,29,30].includes(id)?4:kind==='BWRY'?2:1;
  const planes=v===2||(b===1&&kind==='BWR')?2:1;
- return {pw,ph,w:pw<ph?ph:pw,h:id===25?122:pw<ph?pw:ph,b,planes,bytes:Math.ceil(pw*b/8)*ph*planes};
+ return {pw,ph,w:pw<ph?ph:pw,h:(id===25||id===108)?122:pw<ph?pw:ph,b,planes,bytes:Math.ceil(pw*b/8)*ph*planes};
 }
 const inkModes={BW:'blackWhiteColor',BWR:'threeColor',BWRY:'fourColor',E6:'sixColor',ACEP7:'sevenColor'};
 const modeLabels={blackWhiteColor:'黑 / 白',threeColor:'黑 / 白 / 红',fourColor:'黑 / 白 / 黄 / 红',sixColor:'六色',sevenColor:'七色',gray4:'黑 / 深灰 / 浅灰 / 白',yellow3:'黑 / 白 / 黄',factory7:'双阶段七色'};
@@ -138,7 +138,19 @@ function panelUI(){
  start.disabled=!tx||protectedAction||deviceVer<207||tri.hidden;
  if(!tri.hidden)start.textContent='运行 '+(triId===2?'SSD1619':'UC8176')+' 两阶段测试';
  const xl=xlPanel(tx?reportedPanel:offlinePanel)&&(!tx||deviceVer>=211);
- el('xlStandardTheme').hidden=!xl;el('xlStandardTheme').style.display=xl?'':'none';el('xlImages').hidden=!xl;
+ const small=triId===108&&(!tx||deviceVer>=226),zero=el('xlStandardTheme');
+ zero.hidden=!(xl||small);zero.style.display=xl||small?'':'none';zero.textContent=small?'恢复默认':'标准双图';
+ const model=tx?reportedPanel:offlinePanel,smallMore=small&&(!tx||deviceVer>=228),four20=(model===0)&&(!tx||deviceVer>=232),host=el('themeTools');
+ const names=small?['分栏大日期',(!tx||deviceVer>=227?'山水月笺':'铅印月历'),'农历日签','一周焦点','岁时花笺']:['分栏大日期','经典月历','日期双栏','一周焦点','极简日历'];
+ const more=smallMore||four20;
+ const extraNames=four20?['赤日历','月序刻度','晨光台历','三日连页','未来四周']:['竹影月历','檐下周历','窗花日签','帆影旬历'];
+ for(let id=6;id<=10;id++){
+  let b=host.querySelector('[data-theme="'+id+'"]'),label=extraNames[id-6];
+  if(more&&label&&!b){b=document.createElement('button');b.type='button';b.className='secondary om-choice';b.dataset.theme=String(id);b.onclick=()=>switchInk(1,id);host.appendChild(b);}
+  if(more&&label&&b){b.disabled=!tx||protectedAction;b.textContent=label;b.hidden=false;b.setAttribute('aria-pressed',String(!!tx&&Number(el('inkMode').value)===1&&Number(el('inkTheme').value)===id));}
+  else if(b){b.remove();}
+ }
+ document.querySelectorAll('#themeTools [data-theme]').forEach(b=>{const i=Number(b.dataset.theme);if(i&&i<=5&&b.textContent!==names[i-1])b.textContent=names[i-1];});el('xlImages').hidden=!xl;
  el('xlImages').querySelectorAll('[data-xl-device]').forEach(b=>b.disabled=!tx||protectedAction||!(slotMap?.[1]));
  el('xlImageStatus').textContent=tx?'上图：'+(nativeCatalog?.[28]&1?'已保存':'默认')+' · 下图：'+(nativeCatalog?.[28]&2?'已保存':'默认'):'离线预览';
  el('partialClock').disabled=!tx||deviceVer<209||protectedAction||![4,23,24,25,38].includes(reportedPanel);
@@ -204,7 +216,7 @@ function selectPanel(id){const requested=Number(id);
  reportedPanel=s.getUint8(1);
  // Preserve a newer drop-down choice while acknowledging this write.
  panelReadback=reportedPanel;checkAction();
- if(reportedPanel!==requested)throw Error('设备回读型号不一致');await refreshCatalog();panelUI();addLog('设备已确认驱动：'+label);
+ if(reportedPanel!==requested)throw Error('设备回读型号不一致');if(deviceVer>=226){const state=await statusInk();checkAction();confirmedView=[state.getUint8(1),state.getUint8(2)];paintDisplay();}await refreshCatalog();panelUI();addLog('设备已确认驱动：'+label);
 },{prepare:false}).finally(()=>{
   if(panelRequest===request){panelRequest=null;panelUI();}
  });

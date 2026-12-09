@@ -152,7 +152,7 @@ async function refreshExtra(){
  if(slotChar){const source=slotChar,v=await source.readValue();if(source!==slotChar)return;if(v.byteLength!==26||v.getUint8(0)!==1||v.getUint8(1)>64)throw Error('图片槽信息无效');slotMap=new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice();}
  reconcileSlotCache();
  if(caps&&!infoInk){el('ledOn').checked=!!caps[6];el('ledInk').value=caps[6]||30;el('ledPct').textContent=el('ledInk').value+'%';}
- el('extraInfo').textContent=!caps?'需扩展版固件；仍可原始传图':caps[3]?'外置 SPI Flash · '+(slotMap?.[1]??caps[3])+' 个槽':'未检测到支持的外置 Flash';
+ el('extraInfo').textContent=!caps?'需扩展版固件；仍可原始传图':(reportedPanel===108&&slotMap?.[1]===24&&!caps[3])?'内置 Flash · 24 个图片槽':caps[3]?'外置 SPI Flash · '+(slotMap?.[1]??caps[3])+' 个槽':'未检测到支持的外置 Flash';
  controls();
 }
 function extraControls(){fontControls();

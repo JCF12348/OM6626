@@ -129,11 +129,11 @@ function renderInkSlots(){
  el('slotPagination').hidden=n<=PAGE;el('slotPrevPage').disabled=disabled||!slotPage;
  el('slotNextPage').disabled=disabled||(slotPage+1)*PAGE>=n;
  el('slotPageStatus').textContent=(slotPage+1)+' / '+Math.max(1,Math.ceil(n/PAGE));
- el('slotReadStatus').textContent=id?('每图 '+blocks+' 个 32 KiB 块 · '+phys+' 个物理块'):n?'每槽 32 KiB · 已占用的非本机数据保留':'等待设备报告';
+ el('slotReadStatus').textContent=(id===108&&phys===24&&!caps?.[3])?'内置 Flash · 24 槽 · 每槽 8 KiB':id?('每图 '+blocks+' 个 32 KiB 块 · '+phys+' 个物理块'):n?'每槽 32 KiB · 已占用的非本机数据保留':'等待设备报告';
 }
 function switchInk(mode,theme){
  if(!tx||protectedAction||![1,2].includes(mode))return;
- theme=Number(theme??el('inkTheme').value);if(!theme&&(mode!==1||deviceVer<211||!xlPanel(reportedPanel)))theme=1;
+ theme=Number(theme??el('inkTheme').value);if(!theme&&!(reportedPanel===108&&deviceVer>=226)&&(mode!==1||deviceVer<211||!xlPanel(reportedPanel)))theme=1;
  const label=mode===2?'时钟':'日历 · '+(document.querySelector('[data-theme="'+theme+'"]')?.textContent||theme);
  return exclusive(async replacing=>{
   const started=performance.now(),packet=[0x51,mode,theme,1,...timeBytes()];
