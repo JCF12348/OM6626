@@ -638,3 +638,21 @@ html:not([data-night]) body.console-template:not(.custom-background) :is(#blueto
  #image-panel #reset-transform{grid-column:1/-1}
  #display-panel #themeTools:not(:has([data-thumb])){min-height:0}
 }
+
+@media(max-width:599px){
+ #image-panel .stage>.canvas-container{order:0;min-height:0;margin:0}
+ #image-panel .stage>.image-action-bar{order:2}
+ #image-panel .stage>.console-tone{
+  order:1;display:grid;grid-template-columns:1fr auto;align-items:center;
+  width:100%;margin:0;gap:4px;padding:0;
+ }
+ #image-panel .stage>.console-tone>button{grid-column:2;grid-row:1;min-height:32px}
+ #image-panel .stage .console-tone .tone-sliders{grid-column:1/-1;grid-row:2;gap:0;width:100%;grid-template-columns:1fr}
+ #image-panel .stage .console-tone .image-range-group{
+  display:grid;grid-template-columns:64px minmax(0,1fr) 30px;gap:6px;
+  align-items:center;min-height:39px;width:100%;margin:0;
+ }
+ #image-panel .stage .console-tone input[type=range]{width:100%;max-width:none;min-width:0;margin:0;height:36px}
+ #image-panel .stage .console-tone label{font-size:13px;min-width:0;width:auto;white-space:nowrap}
+ #image-panel .stage .console-tone label:last-child{text-align:right;font-variant-numeric:tabular-nums}
+}

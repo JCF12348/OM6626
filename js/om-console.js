@@ -1,6 +1,20 @@
 // A read-only view of state already fetched by the console. Never issue a GATT request.
 (()=>{
  const by=id=>document.getElementById(id),links=[...document.querySelectorAll('.workspace-links a')];
+ // Move the original controls, keeping their live values and input handlers.
+ const phone=matchMedia('(max-width: 599px)');
+ const tone=document.querySelector('#image-panel .console-tone');
+ const actions=document.querySelector('#image-panel .image-action-bar');
+ const reset=tone.querySelector('.reset-adjustments-button');
+ const desktopLabel=reset.textContent;
+ function placeTone(){
+  if(phone.matches)actions.before(tone);
+  else by('sceneRail').after(tone);
+  tone.querySelector('.tone-title').hidden=!phone.matches;
+  reset.textContent=phone.matches?'还原默认':desktopLabel;
+ }
+ phone.addEventListener('change',placeTone);
+ placeTone();
  const write=(id,value)=>{const e=by(id);if(e.textContent!==value)e.textContent=value;};
  const trigger=by('ledColorTrigger'),field=by('ledColorField'),pop=by('ledColorPop'),color=by('ledColor');
  const sv=by('ledSv'),hue=by('ledHue'),knob=sv.firstElementChild,rgb=['ledR','ledG','ledB'].map(by);
