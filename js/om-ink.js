@@ -98,10 +98,7 @@ let confirmedView=[null,1], requestedView=null;
 function paintDisplay(){
  const [mode,theme]=requestedView?.view||confirmedView;
  el('inkMode').value=mode??'';el('inkTheme').value=theme??1;
- for(const [i,id] of ['calendarmodebutton','clockmodebutton'].entries())
-  el(id).setAttribute('aria-pressed',String(!!tx&&mode===i+1));
- document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(!!tx&&mode===1&&Number(b.dataset.theme)===theme)));
- if(el("themeTools").dataset.clockSupport)syncClockGallery();
+ syncClockGallery();
 }
 function acceptDisplay(mode,theme,label,detail=""){
  checkAction();confirmedView=[mode,theme];paintDisplay();addLog(label+'：设备已接受'+detail);
@@ -110,7 +107,7 @@ function pictureView(label='图片'){return {view:[0,Number(el('inkTheme').value
 function acceptPicture(label='图片'){if(el('calendarDate'))el('calendarDate').value='';acceptDisplay(0,confirmedView[1],label);}
 function controls(){syncPhotoStop();holidayUI();paintDisplay();el('reconnectInk').disabled=linking||(!dev&&!lastInkId)||(protectedAction&&!awaitingReboot);
  el('reconnectInk').title=dev?.name||lastInkName||'上次连接的设备';
- el('connectInk').disabled=linking||(protectedAction&&!awaitingReboot); for(const id of ['sendimgbutton','calendarmodebutton','clockmodebutton','clearscreenbutton','batteryStatus','refreshSlotsButton','readInk'])el(id).disabled=protectedAction||!tx;document.querySelectorAll('[data-theme]').forEach(b=>{b.disabled=protectedAction||!tx;});el('weekStart').disabled=protectedAction||!tx||!(caps?.[2]&32); const calendarDate=el('calendarDate');if(calendarDate)calendarDate.disabled=protectedAction;if(el('calendarToday'))el('calendarToday').disabled=protectedAction||!tx;el('calendarDateConfirm').disabled=protectedAction;for(const b of document.querySelectorAll('[data-rgb]'))b.disabled=protectedAction||!infoInk;extraControls();panelUI();}
+ el('connectInk').disabled=linking||(protectedAction&&!awaitingReboot); for(const id of ['calendarmodebutton','clockmodebutton'])el(id).disabled=protectedAction; for(const id of ['sendimgbutton','clearscreenbutton','batteryStatus','refreshSlotsButton','readInk'])el(id).disabled=protectedAction||!tx;document.querySelectorAll('[data-theme]').forEach(b=>{b.disabled=protectedAction||!tx;});el('weekStart').disabled=protectedAction||!tx||!(caps?.[2]&32); const calendarDate=el('calendarDate');if(calendarDate)calendarDate.disabled=protectedAction;if(el('calendarToday'))el('calendarToday').disabled=protectedAction||!tx;el('calendarDateConfirm').disabled=protectedAction;for(const b of document.querySelectorAll('[data-rgb]'))b.disabled=protectedAction||!infoInk;extraControls();panelUI();}
 // Only one Web Bluetooth transaction at a time. Replace pending actions instead of
 // racing writes on the same GATT bearer. V1.9.2 releases the job independently of panel BUSY.
 let sequence=0, running=0, chain=Promise.resolve(), protectedAction=false, awaitingReboot=false;
@@ -129,6 +126,7 @@ function exclusive(f,opts={}){
  if(protectedAction){addLog(awaitingReboot?'OTA 已提交，等待设备重启':'OTA 进行中，其他操作已锁定');return Promise.resolve();}
  const replacing=locked, mine=++sequence, session=tx;
  if(opts.ota){otaOwner=mine;protectedAction=true;otaUiLock(true);controls();}
+ if(opts.view)galleryMode=0;
  requestedView=opts.view?{view:opts.view,mine}:null;paintDisplay();
  if(opts.view)addLog('已请求：'+opts.view[2]);
  if(replacing)wakeAction?.();
@@ -236,7 +234,7 @@ async function connectInk(reuse=false,automatic=false){
  if(!automatic){linkIntent++;otaPeer=null;}
  if(automatic&&(!reuse||!dev||dev.id!==lastInkId&&(!lastInkName||dev.name!==lastInkName)))return;
  if(linking||(protectedAction&&!awaitingReboot))return;
- linking=true;controls();
+ galleryMode=0;linking=true;controls();
  try{
   if(dev?.gatt.connected&&tx&&(ledPending||ledWrite))await flushLed();
   if(!reuse&&dev?.gatt.connected&&tx){sequence++;dev.gatt.disconnect();return;}
@@ -282,7 +280,7 @@ async function openInkDevice(current,started=performance.now()){
   if(el('otaMeter')&&!awaitingReboot&&otaPeer!==current)el('otaMeter').hidden=true;
   closed=true;current.removeEventListener('gattserverdisconnected',disconnected);
   if(closeInkSession===disconnected)closeInkSession=null;
-  if(!opening){sequence++;wakeAction?.();}requestedView=null;confirmedView=[null,1];otaOwner=0;otaUiLock(false);awaitingReboot=protectedAction=false;resetExtras();tx=st=capChar=caps=null;slotMap=slotChar=diagChar=null;slotPage=0;el('extraInfo').textContent='未连接';linkRadio='';el('mtusize').value=el('interleavedcount').value='';el('vbatInk').textContent='未连接';el('batteryStatus').textContent='电量 --';el('idInk').textContent='—';el('connectInk').textContent='连接设备';controls();if(!opening)addLog(otaPeer===current?'设备重启中，等待自动重连':'蓝牙已断开');};
+  if(!opening){sequence++;wakeAction?.();}galleryMode=0;requestedView=null;confirmedView=[null,1];otaOwner=0;otaUiLock(false);awaitingReboot=protectedAction=false;resetExtras();tx=st=capChar=caps=null;slotMap=slotChar=diagChar=null;slotPage=0;el('extraInfo').textContent='未连接';linkRadio='';el('mtusize').value=el('interleavedcount').value='';el('vbatInk').textContent='未连接';el('batteryStatus').textContent='电量 --';el('idInk').textContent='—';el('connectInk').textContent='连接设备';controls();if(!opening)addLog(otaPeer===current?'设备重启中，等待自动重连':'蓝牙已断开');};
  closeInkSession=disconnected;
  current.addEventListener('gattserverdisconnected',disconnected,{once:true});
  try{const server=await timedBLE(current.gatt.connect(),'连接设备',12000);
@@ -335,7 +333,7 @@ function showInk(op){
 let capChar=null, caps=null;
 async function refreshCatalog(){const source=catalogChar;if(!source)return;
  const v=await source.readValue();if(catalogChar!==source)return;
- if(v.byteLength>=26){nativeCatalog=new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice();el('partialClock').value=String(nativeCatalog[0]===109?1:nativeCatalog[26]||0);el('clockFace').dataset.accepted=el('clockFace').value=String(nativeCatalog[70]<=10?nativeCatalog[70]:0);syncClockGallery();}
+ if(v.byteLength>=26){nativeCatalog=new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice();syncPartialClock(nativeCatalog[0]);el('clockFace').dataset.accepted=el('clockFace').value=String(nativeCatalog[70]<=10?nativeCatalog[70]:0);syncClockGallery();}
 }
 async function readCapabilities(){
  if(capChar){const source=capChar,v=await source.readValue();if(source!==capChar)return;if(v.byteLength===7&&v.getUint8(0)===0x49&&v.getUint8(1)===1)caps=new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice();}

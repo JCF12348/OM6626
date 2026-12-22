@@ -47,15 +47,43 @@ function readBoardInfo(v){
  if(!board||!boardAllows(v.getUint8(1),board))throw Error('固件板型与驱动不匹配，请重新连接');
  return board;
 }
+function mergedModes(){return !tx||deviceVer>=327;}
+function modeCapable(id){return id===108||trialParents.includes(trialParent(id));}
+function setDisplayMode(value){
+ const id=tx?reportedPanel:offlinePanel,base=trialParent(id),small=id===108;
+ if(!mergedModes()||!modeCapable(id)||el('displayMode').disabled||protectedAction||locked||![0,1].includes(value))return;
+ const target=small?108:value?91+trialParents.indexOf(base):base;
+ if(!tx){
+  if(small){el('nativeMode').value=value?'4':'0';panelUI();return;}
+  return selectPanel(target);
+ }
+ return exclusive(async()=>{
+  if(id!==reportedPanel)throw Error('驱动已变更，请重新读取');
+  await writeInk([0x7a,4+value]);checkAction();
+  if(!small){
+   const info=await infoInk.readValue();checkAction();
+   if(info.getUint8(1)!==target)throw Error('显示模式未确认，请重新读取');
+   reportedPanel=target;panelReadback=-1;
+  }
+  await refreshCatalog();checkAction();
+  if(nativeCatalog?.[0]!==target||(small&&nativeCatalog[26]>>7!==value))throw Error('显示模式未确认，请重新读取');
+  if(!small){await readSlots();checkAction();showStorage();}
+  addLog('显示模式已保存：'+(value?'多色模式':'标准四色'));
+ },{prepare:false});
+}
 function boardUI(){
  const board=activeBoard(),picker=el('boardSelect'),small=board===213;
  picker.value=String(board);picker.disabled=!!tx||protectedAction;
  const trial=el('trialSelect').closest('.field-group');
- trial.hidden=small&&!canInk22(108);trial.style.display=trial.hidden?'none':'';
- trial.parentElement.style.gridTemplateColumns=trial.hidden?'minmax(0,1fr)':'';
+ const id=tx?reportedPanel:offlinePanel,merged=mergedModes(),group=el('displayModeGroup');
+ group.hidden=!merged;
+ el('nativeMode').closest('.field-group').hidden=merged&&id===108;
+ trial.hidden=merged||small&&!canInk22(108);trial.style.display=trial.hidden?'none':'';
+ trial.parentElement.style.gridTemplateColumns=trial.hidden&&group.hidden?'minmax(0,1fr)':'';
  el('clockFontPanel').hidden=small;el('clockFontPanel').style.display=small?'none':'';
  const select=el('panelSelect');
- if(select.dataset.board!==String(board)){
+ if(select.dataset.board!==String(board)||select.dataset.merged!==String(merged)){
+  select.dataset.merged=String(merged);
   select.dataset.board=String(board);
   for(const k of ['panelColor','panelSize','panelIC','panelSelect','trialSelect'])el(k).replaceChildren();
   panelReadback=-1;
@@ -67,7 +95,7 @@ function panelFilters(reset=false){
  let rows=[[0,omDefault],...Object.entries(inkPanels)];
  const split=!tx||deviceVer>=243?243:deviceVer>=235?235:deviceVer>=221?221:deviceVer>=215?215:deviceVer>=214?214:212;
  normal.dataset.split=String(split);normal.dataset.jd=String(canInk22(108));
- rows=rows.filter(([id])=>boardAllows(+id)).filter(([id])=>+id<110||split>=243).filter(([id])=>+id!==109||!tx||deviceVer>=235).filter(([id])=>+id!==108||split>=221).filter(([id])=>split>=215?(!trialPanel(id)||ownTrial(id)):split===214?(+id<91&&![69,70].includes(+id)):+id<85);
+ rows=rows.filter(([id])=>boardAllows(+id)).filter(([id])=>+id<110||split>=243).filter(([id])=>+id!==109||(!mergedModes()&&deviceVer>=235)).filter(([id])=>+id!==108||split>=221).filter(([id])=>split>=215?(!trialPanel(id)||ownTrial(id)):split===214?(+id<91&&![69,70].includes(+id)):+id<85);
  rows=rows.map(([key,[label,,,kind]])=>{let id=+key;return {id,label,keys:[names[id===35?'BWY':kind],parseFloat(label)+'寸',panelIC[trialParent(id)]||label.match(/(?:UC|SSD|JD)\d+/)?.[0]||'未标注']}});
  if(!sels[0].options.length)sels.forEach((s,i)=>{s.add(new Option('全部',''));const vals=[...new Set(rows.map(r=>r.keys[i]))];vals.sort((a,b)=>i===1?parseFloat(a)-parseFloat(b):a.localeCompare(b));for(const v of vals)s.add(new Option(v,v));});
  if(reset)sels.forEach(s=>s.value='');
@@ -81,7 +109,7 @@ function panelFilters(reset=false){
   if(i&&canInk22(108)&&rows.some(r=>r.id===108&&sels.every((s,j)=>!s.value||s.value===r.keys[j]))){
    const o=new Option(inkPanels[108][0]+'多色测试','jd213');o.dataset.size=editorProfile(108).size;o.dataset.color='ink22';s.add(o);
   }
-  s.value=selected[i]||String(current);if(s.selectedIndex<0)s.value='';
+  s.value=selected[i]||String(!i&&mergedModes()?trialParent(current):current);if(s.selectedIndex<0)s.value='';
  }
 }
 let reportedPanel=0,offlinePanel=0;
@@ -128,6 +156,10 @@ function syncPanelEditor(id,v=0,manual=false){
    else if(active===108)variant.value='0';
    else if(ownTrial(active)){mode.value='factory7';variant.value='1';}
    else if(lutImagePanel(active)){variant.value=mode.value==='factory7'?'1':'0';}
+   if(active===108&&mergedModes()&&tx){
+    const multi=variant.value==='4'?1:0;
+    if(multi!==(nativeCatalog?.[26]>>7)){setDisplayMode(multi);return;}
+   }
    if(active===108)rememberJD();
    syncPanelEditor(active,+variant.value,true);panelUI();};
  }
@@ -250,34 +282,80 @@ function runR27Bench(){
  },pictureView('局刷波形校准'));
 }
 function jdPreference(){
- return tx&&reportedPanel===108&&canInk22(108)&&dev?.id?'om.jd213.mode/'+dev.id:'';
+ return !mergedModes()&&tx&&reportedPanel===108&&canInk22(108)&&dev?.id?'om.jd213.mode/'+dev.id:'';
 }
 function rememberJD(){
  const key=jdPreference();
  if(key)try{localStorage.setItem(key,el('nativeMode').value);}catch{addLog('浏览器未保存 2.13 模式');}
 }
+// Local gallery selection is independent of the pending/accepted device view.
+let galleryMode=0;
+function previewInk(mode){
+ if(protectedAction||!(mode===1||mode===2))return;
+ galleryMode=mode;
+ syncClockGallery();
+}
 function syncClockGallery(){
- const host=el('themeTools'),pick=el('clockFace');
- const clock=!!tx&&host.dataset.clockSupport==='1'&&el('inkMode').value==='2';
+ const host=el('themeTools'),pick=el('clockFace'),actual=Number(el('inkMode').value);
+ const clock=(galleryMode||(tx?actual:1))===2,faces=host.dataset.clockSupport==='1';
+ el('calendarmodebutton').setAttribute('aria-pressed',String(!clock));
+ el('clockmodebutton').setAttribute('aria-pressed',String(clock));
  host.dataset.clock=clock?'1':'0';
- el('themeTitle').textContent=clock?(deviceVer>=309?'时钟主题':'时钟主题（仅预览）'):'日历主题';
+ el('partialRow').hidden=!clock;
+ el('themeTitle').textContent=clock?(tx&&faces&&deviceVer<309?'时钟主题（仅预览）':'时钟主题'):'日历主题';
  const zero=el('xlStandardTheme');
- zero.hidden=clock||!host.dataset.standardLabel;
+ zero.textContent=clock?'原版时钟':host.dataset.standardLabel;
+ zero.hidden=!clock&&!host.dataset.standardLabel;
  zero.style.display=zero.hidden?'none':'';
  for(const b of host.querySelectorAll('button[data-theme]')){
   const i=Number(b.dataset.theme);
-  if(!i)continue;
-  if(clock&&deviceVer<309){
-   b.title='当前固件仅支持预览，切换主题需 V309 或以上';
-   b.setAttribute('aria-disabled','true');
-  }else if(b.hasAttribute('aria-disabled')){
-   b.removeAttribute('aria-disabled');b.removeAttribute('title');
+  if(i){
+   b.hidden=clock&&!faces||i>5&&host.dataset.more!=='1';
+   if(clock&&tx&&deviceVer<309){
+    b.title='当前固件仅支持预览，切换主题需 V309 或以上';
+    b.setAttribute('aria-disabled','true');
+   }else if(b.hasAttribute('aria-disabled')){
+    b.removeAttribute('aria-disabled');b.removeAttribute('title');
+   }
+   const label=clock?pick.options[i].textContent.replace(/^\d+\s*·\s*/,''):b.dataset.calendarName;
+   if(label&&b.textContent!==label)b.textContent=label;
   }
-  const label=clock?pick.options[i].textContent.replace(/^\d+\s*·\s*/,''):b.dataset.calendarName;
-  if(label&&b.textContent!==label)b.textContent=label;
-  b.setAttribute('aria-pressed',String(!!tx&&(clock?i===Number(pick.value):el('inkMode').value==='1'&&i===Number(el('inkTheme').value))));
+  const active=clock?actual===2&&i===Number(pick.value):actual===1&&i===Number(el('inkTheme').value);
+  b.setAttribute('aria-pressed',String(!!tx&&active));
  }
  globalThis.syncThemeThumbs?.();
+}
+function threeGrades(id){
+ return (id===0&&connectedBoard===420)||(deviceVer>=327&&((id===91&&connectedBoard===420)||(id===108&&connectedBoard===213)));
+}
+function gradeValue(id){const v=nativeCatalog?.[26];return id===108&&deviceVer>=327&&v!=null?v&127:v;}
+function syncPartialClock(model){
+ const p=el('partialClock'),large=threeGrades(reportedPanel);
+ const grade=!!tx&&deviceVer>=325&&(large||model===109);
+ const choices=grade?(large?[[0,'全刷'],[2,'清晰优先'],[3,'低闪优先']]:[[2,'01 · 清晰优先'],[3,'02 · 低闪优先']]):
+  [[0,'全刷（默认）'],[1,model===109?'驱动固定局刷':'兼容屏局刷']];
+ el('partialLabel').textContent=grade?'局刷挡位':'时钟分钟刷新';
+ const key=grade?(large?'420':'213'):model===109?'fixed':'legacy';
+ if(p.dataset.profile!==key){
+  p.replaceChildren(...choices.map(([v,label])=>new Option(label,String(v))));
+  p.dataset.profile=key;
+ }
+ const v=gradeValue(reportedPanel),valid=nativeCatalog?.[0]===reportedPanel&&choices.some(([n])=>n===v);
+ p.value=String(grade?(valid?v:large?0:3):model===109?1:[4,23,24,25,38].includes(model)&&v===1?1:0);
+ p.title=grade?'清晰优先：黄影较淡，闪烁较明显；低闪优先：闪烁较轻，可能有黄影。下次分钟刷新生效，断电记忆。':'';
+ p.disabled=!tx||protectedAction||(grade?!valid||locked:deviceVer<209||![4,23,24,25,38].includes(reportedPanel));
+}
+function setPartialClock(value){
+ const id=reportedPanel,large=threeGrades(id),grade=id===109||large;
+ if(grade&&(deviceVer<325||locked||!(large?[0,2,3]:[2,3]).includes(value)))return;
+ return exclusive(async()=>{
+  if(reportedPanel!==id)throw Error('驱动已变更，请重新读取');
+  await writeInk([0x7a,value]);
+  if(!grade)return refreshExtra();
+  await refreshCatalog();checkAction();
+  if(nativeCatalog?.[0]!==id||gradeValue(id)!==value)throw Error('局刷挡位未确认，请重新读取');
+  addLog('局刷挡位已保存：'+(value===0?'全刷':value===2?'清晰优先':'低闪优先')+'，下次分钟刷新生效');
+ },{prepare:!grade});
 }
 function panelUI(){
  boardUI();
@@ -294,12 +372,22 @@ function panelUI(){
  const inkXL=xl&&(!tx||deviceVer>=283);
  host.dataset.previewPanel=inkXL?'xl'+inkPanels[model][2]:model===0?'420':tri420?'420tri':small?(model===112?'213tri':'213'):'';
  const ink281=inkXL||(four20&&(!tx||deviceVer>=281));
- const names=ink281?['松鹤延年','锦绣华章','竹报平安','长安拾光','禅意清欢']:small?['分栏大日期',(!tx||deviceVer>=227?'山水月笺':'铅印月历'),'农历日签','一周焦点','岁时花笺']:['分栏大日期','经典月历','日期双栏','一周焦点','极简日历'];
+ const gf213=small&&(!tx||deviceVer>=313);
+ host.dataset.gf213=gf213?'1':'';
+ const clockOptions=el('clockFace').options;
+ ['云鹤山岚','竹影清风','月下团圆','花灯迎福'].forEach((name,index)=>{
+  const option=clockOptions[index+1];
+  option.dataset.originalLabel??=option.textContent;
+  const label=gf213?'0'+(index+1)+' · '+name:option.dataset.originalLabel;
+  if(option.textContent!==label)option.textContent=label;
+ });
+ const names=gf213?['江楼晓日','松鹤延年','竹报平安','长安灯市','玉兔望月']:ink281?['松鹤延年','锦绣华章','竹报平安','长安拾光','禅意清欢']:small?['分栏大日期',(!tx||deviceVer>=227?'山水月笺':'铅印月历'),'农历日签','一周焦点','岁时花笺']:['分栏大日期','经典月历','日期双栏','一周焦点','极简日历'];
  const more=smallMore||four20||inkXL;
+ host.dataset.more=more?'1':'';
  const guofeng=inkXL||(four20&&(!tx||deviceVer>=278));
  host.dataset.lion311=four20&&(!tx||deviceVer>=311)?'1':'';
  host.dataset.ink420=inkXL?'283':ink281?'281':guofeng?'280':'';
- const extraNames=guofeng?['江山入画','玉兔望月','瑞狮迎春','荷塘三日','喜鹊登梅']:
+ const extraNames=gf213?['荷塘双鲤','喜鹊登梅','瑞狮迎春','一帆风顺','祥云锦卷']:guofeng?['江山入画','玉兔望月','瑞狮迎春','荷塘三日','喜鹊登梅']:
   four20?['赤日历','月序刻度','晨光台历','三日连页','未来四周']:['竹影月历','檐下周历','窗花日签','帆影旬历',(!tx||deviceVer>=280)?'喜鹊登梅':null];
  for(let id=6;id<=10;id++){
   let b=host.querySelector('[data-theme="'+id+'"]'),label=extraNames[id-6];
@@ -321,10 +409,7 @@ function panelUI(){
  el('clockFaceRow').style.display=faceSupported?'flex':'none';
  el('clockFace').disabled=!tx||!faceSupported||deviceVer<309||protectedAction;
  el('clockFace').title=tx&&deviceVer<309?'请先升级至 V309':'选择后切换时钟并校时';
- const partial=el('partialClock');
- partial.options[1].textContent=model===109?'驱动固定局刷':'兼容屏局刷';
- partial.value=model===109?'1':String([4,23,24,25,38].includes(model)&&nativeCatalog?.[26]?1:0);
- el('partialClock').disabled=!tx||deviceVer<209||protectedAction||![4,23,24,25,38].includes(reportedPanel);
+ syncPartialClock(model);
  host.dataset.clockSupport=faceSupported?'1':'0';
  syncClockGallery();
  const caption=el('inkLandscapeInfo');
@@ -337,7 +422,7 @@ function panelUI(){
  const session=unavailable?null:tx;
  const newReadback=panelReadback!==reportedPanel||panelSession!==session;
  if(newReadback){
-  const current=session?reportedPanel:offlinePanel;select.value=trialPanel(current)?'':String(current);trial.value=trialPanel(current)?String(current):'';panelReadback=reportedPanel;panelSession=session;
+  const current=session?reportedPanel:offlinePanel;select.value=mergedModes()?String(trialParent(current)):trialPanel(current)?'':String(current);trial.value=trialPanel(current)?String(current):'';panelReadback=reportedPanel;panelSession=session;
  }
  select.disabled=unavailable||protectedAction;
  trial.disabled=activeBoard()===213&&!canInk22(108)||select.disabled||!!tx&&deviceVer<212;
@@ -356,15 +441,24 @@ function panelUI(){
   if(activeId===38)variant.add(new Option('四级灰阶','2'));
  }
  if(ownTrial(activeId)&&variant.value!=='4')variant.value='1';
- if(activeId===108&&multi&&(changed||newReadback)){
+ if(mergedModes()&&activeId===108&&tx&&nativeCatalog?.[0]===108)variant.value=nativeCatalog[26]&128?'4':'0';
+ if(!mergedModes()&&activeId===108&&multi&&(changed||newReadback)){
   const pref=jdPreference();
   if(pref)try{variant.value=localStorage.getItem(pref)==='4'?'4':'0';}catch{}
   trial.value=variant.value==='4'?'jd213':'';
  }
  const jdActive=(tx?reportedPanel:offlinePanel)===108&&canInk22(108)&&el('nativeMode').value==='4';
+ const display=el('displayMode'),supported=modeCapable(activeId)&&boardAllows(activeId);
+ const pending=mergedModes()&&select.value!==''&&Number(select.value)!==trialParent(activeId);
+ display.options[0].textContent=supported?'标准四色':'当前驱动不支持多色';
+ display.options[1].disabled=!supported;
+ display.title=pending?'请先确认驱动':supported?'':'当前驱动不支持多色';
+ display.value=jdActive||ownTrial(activeId)?'1':'0';
+ display.disabled=!mergedModes()||!supported||pending||protectedAction||locked||!!panelRequest||!!tx&&(nativeCatalog?.[0]!==activeId||nativeCatalog.length<27);
+ display.style.opacity=display.disabled?'0.55':'';
+ display.style.cursor=display.disabled?'not-allowed':'';
  if(jdActive)el('trialApply').disabled=true;
- el('panelApply').disabled=select.disabled||!select.value||!jdActive&&(!tx?Number(select.value)===offlinePanel:Number(select.value)===(panelRequest?.session===session?panelRequest.id:reportedPanel));
- select.title=!tx?'连接设备后可设置驱动':deviceVer<200?'当前固件不支持选屏':'选择与实物匹配的驱动，然后点确定';
+ select.title=!tx?'连接设备后可设置驱动':deviceVer<200?'当前固件不支持选屏':'选择驱动后，在弹窗中确认切换';
  el('ink22Launch').hidden=!(tx&&deviceVer>=220&&deviceVer<291&&reportedPanel===41);
  const ink22=variant.value==='4';
  el('ink22Tools').hidden=!ink22||!!xlEdit;
@@ -384,12 +478,33 @@ async function applyTrial(){
  if(tx!==peer||!canInk22(108)||(tx?reportedPanel:offlinePanel)!==108||protectedAction)return;
  el('trialSelect').value='jd213';el('nativeMode').value='4';rememberJD();panelUI();
 }
-function applyNormal(){
- const value=el('panelSelect').value;
- if(value==='108'&&(tx?reportedPanel:offlinePanel)===108){
+let pendingChoice=null;
+function restorePanelChoice(){
+ const select=el('panelSelect'),id=tx?reportedPanel:offlinePanel;
+ const value=mergedModes()?String(trialParent(id)):trialPanel(id)?'':String(id);
+ if(value&&!Array.from(select.options).some(o=>o.value===value))panelFilters(true);
+ select.value=value;panelUI();
+}
+function confirmPanelChoice(){
+ const select=el('panelSelect'),value=select.value,id=tx?reportedPanel:offlinePanel;
+ const current=mergedModes()?trialParent(id):id;
+ const resetJD=!mergedModes()&&id===108&&el('nativeMode').value==='4';
+ if(select.disabled||protectedAction||!value||(+value===current&&!resetJD))return restorePanelChoice();
+ pendingChoice={value,peer:tx,board:activeBoard(),id,resetJD};
+ el('panelChoice').textContent=select.selectedOptions[0].textContent;
+ el('panelConfirm').showModal();
+}
+function finishPanelChoice(accept){
+ const choice=pendingChoice;pendingChoice=null;
+ el('panelConfirm').close();
+ if(!choice||!accept||protectedAction||choice.peer!==tx||choice.board!==activeBoard()||
+    choice.id!==(tx?reportedPanel:offlinePanel))return restorePanelChoice();
+ if(choice.resetJD&&choice.value==='108'){
   el('trialSelect').value='';el('nativeMode').value='0';rememberJD();panelUI();return;
  }
- return selectPanel(value);
+ return selectPanel(choice.value).finally(()=>{
+  if(!pendingChoice&&!panelRequest&&choice.peer===tx)restorePanelChoice();
+ });
 }
 function selectPanel(id){const requested=Number(id);
  if(id===''||!boardAllows(requested)){addLog('驱动不属于当前板型，未切换');return Promise.resolve();}

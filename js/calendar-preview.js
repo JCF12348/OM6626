@@ -18,6 +18,11 @@
  function cancel(){clearTimeout(timer);press=null;hide();}
  function thumb(b,panel){
    if(!panel||b.hidden||(!Number(b.dataset.theme)&&!panel.startsWith('xl'))||b.textContent==='铅印月历')return '';
+   const clock=host.dataset.clock==='1';
+   if(clock&&b.dataset.theme==='0')return '';
+   if(host.dataset.gf213==='1'&&(!clock||Number(b.dataset.theme)<=4)){
+     return 'assets/calendar/'+(clock?'clock-':'')+panel+'-v313-'+b.dataset.theme.padStart(2,'0')+'.png';
+   }
    if(host.dataset.clock==='1'){
      const id=b.dataset.theme;
      const size=id==='5'?panel:panel.replace(/tri$/,'');
@@ -76,13 +81,15 @@
    if(e.defaultPrevented||host.dataset.clock!=='1'||!b)return;
    e.preventDefault();e.stopImmediatePropagation();
    const pick=document.getElementById('clockFace');
-   if(pick.disabled||b.hidden||b.disabled)return;
+   if(!tx||protectedAction||b.hidden||b.disabled)return;
+   if(b.dataset.theme==='0'){pick.value='0';switchInk(2);return;}
+   if(pick.disabled||b.getAttribute('aria-disabled')==='true')return;
    pick.value=b.dataset.theme;
    pick.dispatchEvent(new Event('change',{bubbles:true}));
  },true);
  window.addEventListener('scroll',cancel,true);window.addEventListener('resize',cancel);window.addEventListener('blur',cancel);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')cancel();});
  new MutationObserver(changes=>{if(changes.some(c=>c.oldValue!==host.getAttribute(c.attributeName)))cancel();})
- .observe(host,{attributes:true,attributeOldValue:true,attributeFilter:['data-preview-panel','data-ink420','data-clock']});
+ .observe(host,{attributes:true,attributeOldValue:true,attributeFilter:['data-preview-panel','data-ink420','data-clock','data-gf213']});
  img.addEventListener('error',hide);
 })();

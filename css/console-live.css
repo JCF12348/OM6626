@@ -656,3 +656,27 @@ html:not([data-night]) body.console-template:not(.custom-background) :is(#blueto
  #image-panel .stage .console-tone label{font-size:13px;min-width:0;width:auto;white-space:nowrap}
  #image-panel .stage .console-tone label:last-child{text-align:right;font-variant-numeric:tabular-nums}
 }
+
+#drivers-panel #driverControl .console-driver-options{gap:10px}
+/* Aligned driver settings; only legacy trial profiles retain a separate action. */
+html body.console-template #driverControl .console-driver-options .console-driver-row{
+ grid-template-columns:minmax(0,1fr);gap:10px;
+}
+html body.console-template #drivers-panel #driverControl .console-driver-options .console-driver-row>.field-group{
+ grid-template-columns:5em minmax(0,1fr);gap:8px;align-items:center;
+}
+html body.console-template #drivers-panel #driverControl .console-driver-options .console-driver-row>.field-group label{grid-column:1}
+html body.console-template #drivers-panel #driverControl .console-driver-options .console-driver-row>.field-group select{
+ grid-column:2;width:100%;max-width:none;min-width:0;height:36px;box-sizing:border-box;margin:0;font-size:14px;
+}
+#driverControl #trialApply{grid-column:2;justify-self:end}
+#panelConfirm{margin:auto;box-sizing:border-box;width:min(370px,calc(100vw - 32px));padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--bg,#fff);color:inherit;text-align:center}
+#panelConfirm::backdrop{background:rgba(12,24,31,.45)}
+#panelConfirm h3{margin:0;font-size:18px}
+#panelConfirm p{margin:16px 0 22px;line-height:1.6;overflow-wrap:anywhere}
+#panelConfirm>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panelConfirm button{margin:0;justify-content:center;min-height:38px}
+@media(max-width:520px){
+ html body.console-template #drivers-panel #driverControl .console-driver-options .console-driver-row>.field-group{grid-template-columns:4.4em minmax(0,1fr);gap:6px}
+ html body.console-template #drivers-panel #driverControl .console-driver-options .console-driver-row>.field-group select{font-size:13px;padding-inline:6px}
+}
