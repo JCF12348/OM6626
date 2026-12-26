@@ -191,7 +191,61 @@ function renderInkSlots(){
  el('slotPageStatus').textContent=(slotPage+1)+' / '+Math.max(1,Math.ceil(n/PAGE));
  el('slotReadStatus').textContent=v===6?'每图动态分配 '+blocks+' 个空闲块':direct?'存入请先切换到图库对应颜色模式':([108,109].includes(id)&&phys>0&&!caps?.[3])?'内置 Flash · '+phys+' 槽 · 每槽 8.192 KB':id?('每图 '+blocks+' 个 32.768 KB 块 · '+phys+' 个物理块'):n?'每槽 32.768 KB · 已占用的非本机数据保留':'等待设备报告';
 }
-function switchInk(mode,theme){
+function resetJD213(){
+ const link=el('jdProbeSave');
+ if(link.hasAttribute('href'))URL.revokeObjectURL(link.href);
+ link.hidden=true;link.removeAttribute('href');
+ el('jdProbeStatus').textContent='只读尝试 · 不刷屏，不写入波形';
+}
+function readJD213(){
+ if(!tx||reportedPanel!==108||deviceVer!==333||!previewChar||locked||protectedAction)return;
+ resetJD213();
+ const info=el('jdProbeStatus'),source=previewChar,target=tx;
+ return exclusive(async()=>{
+  try{
+   info.textContent='正在读取两组样本…';
+   const state=await statusInk();checkAction();
+   if(state.getUint8(4)||state.getUint8(6))throw Error('设备忙，请空闲后重试');
+   const step=Math.min(236,state.getUint16(12,true)-8);
+   if(step<8)throw Error('MTU 太小');
+   await writeInk([0x82,0xa1,step]);checkAction();await waitPanel(false,100,8000);
+   const data=new Uint8Array(1088);let off=0,sum;
+   while(off<data.length){
+    checkAction();
+    if(tx!==target||source!==previewChar||reportedPanel!==108)throw Error('连接变化');
+    const d=await source.readValue();checkAction();
+    const n=Math.min(step,data.length-off);
+    if(d.byteLength!==8+n||d.getUint16(0,true)!==off||d.getUint16(2,true)!==0x02a1)throw Error('分包不匹配');
+    if(!off)sum=d.getUint32(4,true);
+    if(d.getUint32(4,true)!==sum)throw Error('样本变化');
+    data.set(new Uint8Array(d.buffer,d.byteOffset+8,n),off);off+=n;
+   }
+   if(crc32(data)!==sum)throw Error('CRC 校验失败');
+   const a=data.subarray(0,544),b=data.subarray(544);
+   const status=new Set(a).size<3||new Set(b).size<3?'疑似空读或无响应':
+     a.every((v,i)=>v===b[i])?'两次一致，波形格式待核实':'两次不一致，不能用作波形';
+   const link=el('jdProbeSave');
+   link.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));link.hidden=false;
+   info.textContent=status+' · 1088 字节，请保存诊断文件';
+   addLog('JD79651：'+info.textContent);
+  }catch(e){info.textContent='读取失败：'+e.message;throw e;}
+ },{prepare:false});
+}
+function fillClockDebug(preset){
+ const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString();
+ if(!el('debugDate').value)el('debugDate').value=local.slice(0,10);
+ if(preset||!el('debugTime').value)el('debugTime').value=preset||local.slice(11,19);
+}
+function jumpClock(reset=false){
+ if(reset)return switchInk(2);
+ const date=el('debugDate'),time=el('debugTime');
+ if(!date.reportValidity()||!time.reportValidity())return;
+ // Firmware stores local wall time as unsigned seconds, without timezone conversion.
+ const seconds=(date.valueAsNumber+time.valueAsNumber)/1000;
+ if(!Number.isInteger(seconds)||seconds<1577836800||seconds>=4102444800)return addLog('调试时间超出范围');
+ return switchInk(2,undefined,[seconds&255,(seconds>>>8)&255,(seconds>>>16)&255,seconds>>>24]);
+}
+function switchInk(mode,theme,debugBytes){
  const dateInput=el('calendarDate');
  if(mode===1&&theme!=null&&dateInput?.value&&deviceVer>=306)return setCalendarDate(dateInput.value,theme);
  if(!tx||protectedAction||![1,2].includes(mode))return;
@@ -204,7 +258,7 @@ function switchInk(mode,theme){
  const pick=el('clockFace'),face=mode===2&&deviceVer>=309&&pick&&!pick.disabled?Number(pick.value):0;
  const label=mode===2?(face?'时钟 · '+pick.selectedOptions[0].textContent:'时钟'):'日历 · '+(document.querySelector('[data-theme="'+theme+'"]')?.dataset.calendarName||document.querySelector('[data-theme="'+theme+'"]')?.textContent||theme);
  return exclusive(async replacing=>{
-  const started=performance.now(),packet=[0x51,mode,theme,1+face,...timeBytes()];
+  const started=performance.now(),packet=[0x51,mode,theme,1+face,...(debugBytes??timeBytes())];
   const stamp=new Date(new DataView(Uint8Array.from(packet.slice(4)).buffer).getUint32(0,true)*1000).toISOString().slice(0,19).replace('T',' ');
   const accepted=()=>{if(mode===2)pick.dataset.accepted=String(face);if(dateInput)dateInput.value='';acceptDisplay(mode,theme,label,' · 随模式校时 '+stamp);};
   const finished=()=>addLog(label+'：刷新完成 · 总耗时 '+((performance.now()-started)/1000).toFixed(1)+' s','显示');

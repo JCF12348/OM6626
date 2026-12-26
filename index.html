@@ -8,7 +8,7 @@
 	<title>OM Ink · OM6626 墨水屏控制台</title>
 	<link rel="shortcut icon" type="image/svg+xml" href="assets/ink.svg">
 	<link rel="stylesheet" href="css/main.css?v=20261202-clock-minute-menu">
-<link rel="stylesheet" href="css/om-controls.css?v=21"><style> #imageSlotsPanel .slot-preview{display:grid;place-items:center} .om-choice[aria-pressed="true"]{outline:2px solid currentColor} #image-panel #todo-mode{display:inline-flex!important}</style><style>#driverControl{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}#driverControl select{max-width:100%}.xl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}.xl-grid article{min-width:0}.xl-grid canvas{display:block;width:100%;max-width:384px;height:auto;touch-action:none;border:1px solid #aeb7c0;background:white;margin:.5rem 0}.xl-grid canvas{cursor:grab}</style><link rel="stylesheet" href="css/workspace.css?v=218.1"><link rel="stylesheet" href="css/om-tune.css?v=1"><link rel="stylesheet" href="css/console-template.css?v=2"><link rel="stylesheet" href="css/console-live.css?v=327-align"><link rel="stylesheet" href="css/calendar-preview.css?v=293"><style>
+<link rel="stylesheet" href="css/om-controls.css?v=21"><style> #imageSlotsPanel .slot-preview{display:grid;place-items:center} .om-choice[aria-pressed="true"]{outline:2px solid currentColor} #image-panel #todo-mode{display:inline-flex!important}</style><style>#driverControl{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}#driverControl select{max-width:100%}.xl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}.xl-grid article{min-width:0}.xl-grid canvas{display:block;width:100%;max-width:384px;height:auto;touch-action:none;border:1px solid #aeb7c0;background:white;margin:.5rem 0}.xl-grid canvas{cursor:grab}</style><link rel="stylesheet" href="css/workspace.css?v=218.1"><link rel="stylesheet" href="css/om-tune.css?v=1"><link rel="stylesheet" href="css/console-template.css?v=2"><link rel="stylesheet" href="css/console-live.css?v=330-time"><link rel="stylesheet" href="css/calendar-preview.css?v=293"><style>
 #holidayPanel{flex:1 1 100%;min-width:0;max-width:100%;font-size:13px;line-height:1.6}
 #holidayPanel summary{cursor:pointer;font-weight:600}
 #holidayInstalled{font-weight:400;margin-inline-start:6px;color:inherit;opacity:.8}
@@ -227,7 +227,28 @@
   <button type="button" class="primary" id="holidayApply" data-tone="green" disabled onclick="holidayApplyYear()">更新到设备</button>
  </div>
  <p id="holidaySummary"></p><output id="holidayResult" aria-live="polite"></output>
-</details></div><div class="param-block clock-choice"><div class="row" id="clockFaceRow" style="min-width:0;max-width:100%;flex-wrap:wrap"><label class="f-label" for="clockFace">时钟主题</label><select id="clockFace" disabled onchange="switchInk(2)" style="max-width:100%"><option value="0">原版 · 可自定义字体</option><option value="1">01 · 墨韵时光</option><option value="2">02 · 浮生半日</option><option value="3">03 · 江桥归帆</option><option value="4">04 · 朱印周历</option><option value="5">05 · 点阵车站</option><option value="6">06 · 经纬表盘</option><option value="7">07 · 故宫时辰</option><option value="8">08 · 极简无界</option><option value="9">09 · 光阴刻度</option><option value="10">10 · 柿柿如意</option></select></div><div class="row" id="partialRow" hidden><label class="f-label" id="partialLabel" for="partialClock">时钟分钟刷新</label><select id="partialClock" onchange="setPartialClock(+this.value)"><option value="0">全刷（默认）</option><option value="1">兼容屏局刷</option></select></div><details id="clockFontPanel"><summary>时钟字体（数字 0–9 和冒号）</summary>
+</details></div><div class="param-block clock-choice"><div class="row" id="clockFaceRow" style="min-width:0;max-width:100%;flex-wrap:wrap"><label class="f-label" for="clockFace">时钟主题</label><select id="clockFace" disabled onchange="switchInk(2)" style="max-width:100%"><option value="0">原版 · 可自定义字体</option><option value="1">01 · 墨韵时光</option><option value="2">02 · 浮生半日</option><option value="3">03 · 江桥归帆</option><option value="4">04 · 朱印周历</option><option value="5">05 · 点阵车站</option><option value="6">06 · 经纬表盘</option><option value="7">07 · 故宫时辰</option><option value="8">08 · 极简无界</option><option value="9">09 · 光阴刻度</option><option value="10">10 · 柿柿如意</option></select></div><div class="row" id="partialRow" hidden><label class="f-label" id="partialLabel" for="partialClock">时钟分钟刷新</label><select id="partialClock" onchange="setPartialClock(+this.value)"><option value="0">全刷（默认）</option><option value="1">兼容屏局刷</option></select></div><details id="clockDebug" hidden ontoggle="if(this.open)fillClockDebug()">
+ <summary>时间调试</summary>
+ <div class="debug-line">
+  <input aria-label="调试日期" type="date" min="2020-01-01" max="2099-12-31" id="debugDate" required>
+  <input aria-label="调试时间（时分秒）" type="time" step="1" id="debugTime" required>
+ </div>
+ <div class="debug-line presets">
+  <button type="button" class="secondary" onclick="fillClockDebug(this.textContent)">08:39:50</button>
+  <button type="button" class="secondary" onclick="fillClockDebug(this.textContent)">08:59:50</button>
+  <button type="button" class="secondary" onclick="fillClockDebug(this.textContent)">23:59:50</button>
+ </div>
+ <div class="debug-line">
+  <button type="button" class="primary" id="debugJump" disabled onclick="jumpClock()">跳转时间</button>
+  <button type="button" class="secondary" id="debugReset" disabled onclick="jumpClock(true)">恢复当前时间</button>
+ </div>
+ <small>跳转后设备将继续走时。测试结束后请恢复当前时间。</small>
+ <div id="jdProbe" hidden>
+  <div class="debug-line"><button type="button" class="secondary" id="jdProbeRead" onclick="readJD213()">读取全刷波形</button>
+   <a id="jdProbeSave" hidden download="JD79651-V333-A1.bin">保存诊断文件</a></div>
+  <small id="jdProbeStatus" aria-live="polite">只读尝试 · 不刷屏，不写入波形</small>
+ </div>
+</details><details id="clockFontPanel"><summary>时钟字体（数字 0–9 和冒号）</summary>
 				<div class="row" style="flex-wrap:wrap;gap:8px;max-width:100%">
  <label for="clockFontPreset" class="f-label">预设字形</label>
  <select id="clockFontPreset" style="max-width:100%" onchange="selectClockPreset()">
@@ -591,7 +612,7 @@
 	<script type="text/javascript" src="js/rle.js"></script><script type="text/javascript" src="js/collage.js?v=209"></script>
 	<script type="text/javascript" src="js/paint.js?v=304"></script>
 	<script type="text/javascript" src="js/crop.js?v=209"></script>
-	<script src="js/om-tune.js?v=studio1"></script><script src="js/om-xl-codec.js?v=219-tune1"></script><script src="js/om-xl.js?v=studio1"></script><script src="js/om-font.js?v=311"></script><script src="js/om-editor.js?v=304"></script><script src="js/om-ink22.js?v=307"></script><script src="js/om-panels.js?v=327-align"></script><script src="js/om-ink.js?v=325"></script><script src="js/om-v12.js?v=312"></script><script src="js/om-gr-ui.js?v=312"></script><script src="js/om-layout.js?v=210"></script><script src="js/om-background.js?v=19"></script><script src="js/om-preferences.js?v=209"></script><script src="js/om-console.js?v=312-mobile1"></script><script src="js/calendar-preview.js?v=313-tabs"></script><dialog id="inkStudio" aria-label="高级调色">
+	<script src="js/om-tune.js?v=studio1"></script><script src="js/om-xl-codec.js?v=219-tune1"></script><script src="js/om-xl.js?v=studio1"></script><script src="js/om-font.js?v=311"></script><script src="js/om-editor.js?v=304"></script><script src="js/om-ink22.js?v=307"></script><script src="js/om-panels.js?v=333-a1"></script><script src="js/om-ink.js?v=325"></script><script src="js/om-v12.js?v=312"></script><script src="js/om-gr-ui.js?v=333-a1"></script><script src="js/om-layout.js?v=210"></script><script src="js/om-background.js?v=19"></script><script src="js/om-preferences.js?v=209"></script><script src="js/om-console.js?v=312-mobile1"></script><script src="js/calendar-preview.js?v=313-tabs"></script><dialog id="inkStudio" aria-label="高级调色">
  <div class="studioTop"><b>丹青 · 高级调色</b><span id="proofProfile"></span><button id="studioDone">完成</button></div>
  <div class="proofGrid">
   <section id="proofLeft">

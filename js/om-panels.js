@@ -302,6 +302,11 @@ function syncClockGallery(){
  el('clockmodebutton').setAttribute('aria-pressed',String(clock));
  host.dataset.clock=clock?'1':'0';
  el('partialRow').hidden=!clock;
+ el('clockDebug').hidden=!clock;
+ el('jdProbe').hidden=!tx||reportedPanel!==108||deviceVer!==333;
+ el('jdProbeRead').disabled=locked||protectedAction||!previewChar;
+ if(el('jdProbe').hidden)resetJD213();
+ el('debugJump').disabled=el('debugReset').disabled=!tx||protectedAction;
  el('themeTitle').textContent=clock?(tx&&faces&&deviceVer<309?'时钟主题（仅预览）':'时钟主题'):'日历主题';
  const zero=el('xlStandardTheme');
  zero.textContent=clock?'原版时钟':host.dataset.standardLabel;
